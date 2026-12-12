@@ -1,0 +1,38 @@
+# Secrets — only .env.example is committed (rule R9)
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Databases
+*.db
+*.sqlite3
+
+# Frontend
+node_modules/
+frontend/dist/
+
+# Generated reports
+reports/*.pdf
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Old / broken virtualenvs
+venv_*/
+backend/venv_broken_old/
+
+# Design screenshots scratch
+concepts/_shots/tmp/

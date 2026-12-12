@@ -1,0 +1,146 @@
+[
+  {
+    "id": "virus",
+    "name": "Virus",
+    "category": "Malware",
+    "description": "Malicious code that attaches itself to a legitimate program or document and spreads when that file is run or shared.",
+    "example": "A macro inside an emailed Word document runs when 'Enable content' is clicked and infects other documents on the PC.",
+    "prevention": ["Keep antivirus / Microsoft Defender on and updated", "Never enable macros in documents you did not expect", "Scan USB drives and downloads before opening files"],
+    "related_lab": 9
+  },
+  {
+    "id": "worm",
+    "name": "Worm",
+    "category": "Malware",
+    "description": "Self-replicating malware that spreads across networks on its own, without anyone opening a file, usually through an unpatched vulnerability.",
+    "example": "WannaCry (2017) spread to hundreds of thousands of Windows PCs in days through an unpatched SMB flaw.",
+    "prevention": ["Install operating-system updates quickly", "Block unneeded ports with a firewall", "Segment networks so one infected machine cannot reach all others"],
+    "related_lab": 8
+  },
+  {
+    "id": "trojan",
+    "name": "Trojan horse",
+    "category": "Malware",
+    "description": "Malware disguised as useful software. It does not copy itself — it relies on the user installing it.",
+    "example": "A 'free cracked' version of paid software that also installs a remote-access backdoor.",
+    "prevention": ["Install software only from official sources", "Check file hashes against the publisher's published hash", "Use a standard (non-admin) account for daily work"],
+    "related_lab": 9
+  },
+  {
+    "id": "ransomware",
+    "name": "Ransomware",
+    "category": "Malware",
+    "description": "Malware that encrypts the victim's files and demands payment for the key — often also stealing data and threatening to publish it.",
+    "example": "A phishing attachment encrypts a hospital's file shares and leaves a ransom note asking for cryptocurrency.",
+    "prevention": ["Keep offline / immutable backups and test restoring them", "Patch systems and remove unused remote access", "Train staff to spot phishing attachments"],
+    "related_lab": 13
+  },
+  {
+    "id": "spyware",
+    "name": "Spyware",
+    "category": "Malware",
+    "description": "Software that secretly collects information — browsing, messages, location or credentials — and sends it to an attacker.",
+    "example": "A 'free VPN' app that records everything typed and uploads it to an unknown server.",
+    "prevention": ["Review app permissions and remove unknown apps", "Use reputable antivirus with anti-spyware", "Keep the browser and its extensions to a trusted minimum"],
+    "related_lab": 9
+  },
+  {
+    "id": "keylogger",
+    "name": "Keylogger",
+    "category": "Malware",
+    "description": "Hardware or software that records every key pressed, capturing passwords and messages as they are typed.",
+    "example": "A small USB device plugged between a lab PC's keyboard and computer records students' university passwords.",
+    "prevention": ["Use multi-factor authentication so a stolen password is not enough", "Check shared computers for unfamiliar devices", "Use a password manager's autofill instead of typing"],
+    "related_lab": 3
+  },
+  {
+    "id": "phishing",
+    "name": "Phishing",
+    "category": "Social engineering",
+    "description": "Fake emails, messages or websites that impersonate a trusted organisation to steal passwords, card details or install malware.",
+    "example": "An email 'from your bank' says the account is locked and links to paypa1-secure-login.com to 'verify' it.",
+    "prevention": ["Check the real sender address and hover over links before clicking", "Type known addresses yourself instead of following links", "Turn on multi-factor authentication"],
+    "related_lab": 10
+  },
+  {
+    "id": "spear-phishing",
+    "name": "Spear phishing",
+    "category": "Social engineering",
+    "description": "Targeted phishing that uses personal details (name, role, colleagues, current projects) to look genuine to one person or team.",
+    "example": "A message to the accounts officer, apparently from the director by name, asks for an urgent transfer to a 'new supplier'.",
+    "prevention": ["Verify unusual requests through a second, known channel (call back)", "Limit what staff details are public online", "Require two people to approve payments"],
+    "related_lab": 10
+  },
+  {
+    "id": "social-engineering",
+    "name": "Social engineering",
+    "category": "Social engineering",
+    "description": "Manipulating people rather than computers — using trust, urgency, fear or helpfulness to get information or access.",
+    "example": "A caller pretending to be IT support asks a student to read out the one-time code just sent to their phone.",
+    "prevention": ["Never share passwords or one-time codes, even with 'support'", "Slow down when a request is urgent or emotional", "Report suspicious calls and messages"],
+    "related_lab": 2
+  },
+  {
+    "id": "mitm",
+    "name": "Man-in-the-middle (MITM)",
+    "category": "Network",
+    "description": "An attacker secretly sits between two parties, reading or changing the traffic — often on open public Wi-Fi.",
+    "example": "A fake 'Free_Airport_WiFi' hotspot captures logins from sites that do not use HTTPS.",
+    "prevention": ["Use only HTTPS sites and heed certificate warnings", "Use a VPN on public Wi-Fi", "Use encryption and digital signatures so changes are detected"],
+    "related_lab": 11
+  },
+  {
+    "id": "dos",
+    "name": "Denial of service (DoS / DDoS)",
+    "category": "Network",
+    "description": "Flooding a service with traffic or requests so legitimate users cannot reach it — distributed (DDoS) when many machines attack at once.",
+    "example": "A botnet of hacked cameras sends millions of requests per second to a university's results website on results day.",
+    "prevention": ["Rate-limit requests and use firewall rules", "Use a CDN or DDoS-protection service", "Plan capacity and have an incident-response plan"],
+    "related_lab": 8
+  },
+  {
+    "id": "sql-injection",
+    "name": "SQL injection",
+    "category": "Web",
+    "description": "Typing database code into an input field so a vulnerable website runs it — reading, changing or deleting data.",
+    "example": "Entering ' OR '1'='1 in a login form logs in without a password on a site that builds SQL by joining strings.",
+    "prevention": ["Use parameterised queries / an ORM — never build SQL from strings", "Validate input and give the app's database account minimal rights", "Keep frameworks updated"],
+    "related_lab": 2
+  },
+  {
+    "id": "xss",
+    "name": "Cross-site scripting (XSS)",
+    "category": "Web",
+    "description": "Injecting JavaScript into a web page that other users then view, so it runs in their browser and can steal their session.",
+    "example": "A forum post containing <script> sends every reader's session cookie to the attacker.",
+    "prevention": ["Escape all user content when displaying it (frameworks like React do this by default)", "Use a Content-Security-Policy", "Mark session cookies HttpOnly"],
+    "related_lab": 2
+  },
+  {
+    "id": "brute-force",
+    "name": "Brute force & credential stuffing",
+    "category": "Access",
+    "description": "Guessing passwords automatically, or trying username/password pairs leaked from other websites.",
+    "example": "Bots try 100,000 leaked email/password pairs against a student portal; everyone who reused a password is taken over.",
+    "prevention": ["Use unique passwords (a password manager helps)", "Lock or slow down accounts after repeated failures", "Turn on multi-factor authentication"],
+    "related_lab": 3
+  },
+  {
+    "id": "insider-threat",
+    "name": "Insider threat",
+    "category": "Access",
+    "description": "Harm caused by someone with legitimate access — on purpose or by mistake, such as an employee copying data before leaving.",
+    "example": "A staff member downloads the full student database to a personal USB drive.",
+    "prevention": ["Give each person only the access they need (least privilege)", "Log and review access to sensitive data", "Remove access promptly when people change role or leave"],
+    "related_lab": 13
+  },
+  {
+    "id": "zero-day",
+    "name": "Zero-day exploit",
+    "category": "Vulnerability",
+    "description": "An attack on a software flaw that the vendor does not yet know about or has not yet fixed, so no patch exists.",
+    "example": "A malicious PDF exploits an unknown reader bug to install malware the day before a fix is released.",
+    "prevention": ["Apply updates as soon as they appear", "Use defence in depth: antivirus, firewall, least privilege", "Disable features you do not need (e.g. document macros)"],
+    "related_lab": 2
+  }
+]

@@ -1,0 +1,18 @@
+# PhishGuard AI — known-bad file hashes (Lab 09 malware scanner).
+#
+# One hash per line: SHA-256 (64 hex characters) or MD5 (32 hex characters),
+# then a short label. Lines starting with "#" are comments.
+#
+# Real antivirus products check against millions of hashes from threat-intelligence
+# feeds (e.g. MalwareBazaar, VirusTotal). This list only holds safe test entries so
+# the lab can demonstrate a hash match without any real malware on disk.
+#
+# The EICAR test file itself is never stored in this project: the scanner builds the
+# string in memory at runtime. Only its hashes are listed here.
+
+275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f  EICAR antivirus test file (SHA-256)
+44d88612fea8a8f36de82e1278abb02f  EICAR antivirus test file (MD5)
+
+# A harmless text line used by the lab's "known-bad hash" demo:
+#   "PhishGuard AI harmless known-bad sample for the Lab 09 hash check" + newline
+c544eb4be386ab227c1f06deddc9ba1060d9160e61f3c16e0c8c0fe868077b1c  PhishGuard demo sample (harmless)
