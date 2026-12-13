@@ -229,6 +229,8 @@ input[type="file"]::file-selector-button {
 .plain-list li::before { content: "—"; position: absolute; left: 0; color: var(--acc); }
 .how-list, .advice-list { counter-reset: n; }
 .how-list li, .advice-list li { counter-increment: n; display: grid; grid-template-columns: 48px 1fr auto; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); font-size: var(--t-small); color: var(--soft); align-items: baseline; }
+.how-list li { display: block; position: relative; padding-left: 64px; line-height: 1.6; }
+.how-list li::before { position: absolute; left: 0; top: var(--s3); }
 .how-list li::before, .advice-list li::before { content: counter(n, decimal-leading-zero); font-family: var(--font-display); font-weight: 600; font-size: 1.6rem; letter-spacing: -0.04em; color: var(--muted); line-height: 1; }
 .how-list li strong { color: var(--ink); }
 .sub-block { display: flex; flex-direction: column; gap: var(--s2); }
@@ -301,7 +303,16 @@ input[type="file"]::file-selector-button {
   .lab-meta { grid-column: 2; flex-direction: row; flex-wrap: wrap; }
   .empty-card { grid-template-columns: 1fr; gap: var(--s3); }
   .kv-row { grid-template-columns: 1fr; gap: var(--s1); }
-  .how-list li, .advice-list li { grid-template-columns: 38px 1fr; }
+  .advice-list li { grid-template-columns: 38px 1fr; }
+  .how-list li { padding-left: 46px; }
   .advice-list li > a { grid-column: 2; }
   .form-actions > .btn-primary + .btn:not(.btn-ghost) { margin-left: 0; }
 }
+
+/* ---------- forthcoming (designed empty state) ---------- */
+.forthcoming { grid-template-columns: auto minmax(0, 1fr); }
+.forthcoming-word { font-family: var(--font-display); font-weight: 700; font-size: clamp(5rem, 14vw, 12rem); line-height: 0.78; letter-spacing: -0.065em; color: var(--rule-2); }
+.forthcoming > div { display: flex; flex-direction: column; gap: var(--s2); max-width: 52ch; }
+.forthcoming .eyebrow { color: var(--amber); }
+.acc { color: var(--acc); }
+@media (max-width: 900px) { .forthcoming { grid-template-columns: 1fr; } }
