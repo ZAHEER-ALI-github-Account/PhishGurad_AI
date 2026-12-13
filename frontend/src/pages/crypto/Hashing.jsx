@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FileUp, Fingerprint, Hash, KeySquare as KeyIcon, Shuffle, Table2 } from "lucide-react";
-import Card from "../../components/Card.jsx";
+import { Flow, Instrument, Stage } from "../../components/Instrument.jsx";
 import ModeToggle from "../../components/ModeToggle.jsx";
 import ResultPanel from "../../components/ResultPanel.jsx";
 import SecurityNote from "../../components/SecurityNote.jsx";
@@ -24,6 +24,26 @@ const TABS = [
   { value: "avalanche", label: "Avalanche", icon: Shuffle },
   { value: "hmac", label: "HMAC", icon: KeyIcon },
 ];
+
+const utf8Length = (text) => new TextEncoder().encode(text).length;
+
+/** 0–7 → 0–35 % accent (light text), 8–15 → 55–100 % (dark text): every cell keeps ≥ 4.5:1 text contrast. */
+const shade = (n) => (n < 8 ? n * 0.05 : 0.55 + (n - 8) * 0.064);
+
+/** The real digest as a fingerprint: one cell per hex digit, shaded by its value (0 = dark, f = full accent). */
+function DigestPrint({ hash, bits }) {
+  const cols = hash.length > 64 ? 32 : 16;
+  return (
+    <figure className="digest-print">
+      <div className="digest-grid" style={{ "--cols": cols }} role="img" aria-label={`${bits}-bit digest ${hash}`}>
+        {[...hash].map((ch, i) => (
+          <span key={i} className={parseInt(ch, 16) >= 8 ? "hi" : ""} style={{ "--v": shade(parseInt(ch, 16)), "--i": i }}>{ch}</span>
+        ))}
+      </div>
+      <figcaption>{hash.length} hex digits = {bits} bits — the same size whatever you hash.</figcaption>
+    </figure>
+  );
+}
 
 function AlgorithmSelect({ value, onChange }) {
   return (
@@ -70,13 +90,15 @@ function TextHash() {
   const hashOne = () => go(async () => setResult(await cryptoApi.hash(text, algorithm)));
   const hashAll = () => go(async () => setAll(await Promise.all(ALGORITHMS.map((a) => cryptoApi.hash(text, a.value)))));
 
+  const name = ALGORITHMS.find((a) => a.value === algorithm)?.label;
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Input">
         <form className="form" onSubmit={(e) => { e.preventDefault(); hashOne(); }}>
           <label className="field">
             <span className="field-label">Text</span>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="Text to hash" />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} aria-label="Text to hash"
+                      className="instrument-text short" />
           </label>
           <AlgorithmSelect value={algorithm} onChange={setAlgorithm} />
           <div className="form-actions">
@@ -88,29 +110,38 @@ function TextHash() {
             </button>
           </div>
         </form>
-      </Card>
-      <ResultPanel error={error} loading={loading} />
-      {!loading && <HashResult result={result} />}
-      {all && !loading && (
-        <Card title="The same text through every algorithm">
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead><tr><th>Algorithm</th><th>Bits</th><th>Status</th><th>Digest</th></tr></thead>
-              <tbody>
-                {all.map((r) => (
-                  <tr key={r.algorithm}>
-                    <td>{r.name}</td>
-                    <td className="num">{r.bits}</td>
-                    <td><span className={`tag ${r.broken ? "tag-educational" : "tag-secure"}`}>{r.broken ? "Broken" : "Secure"}</span></td>
-                    <td className="mono break">{r.hash}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      </Stage>
+      <Stage n={2} label="Fingerprint">
+        <Flow lit={Boolean(result)} label="Hashing pipeline" nodes={[
+          { k: "Input", v: `${utf8Length(text)} bytes`, note: "any length" },
+          { k: "Algorithm", v: result?.name ?? name, note: "one-way: no way back" },
+          { k: "Digest", v: result ? `${result.bits} bits` : null, note: "fixed size", tone: result?.broken ? "alarm" : "" },
+        ]} />
+        {result && !loading ? <DigestPrint hash={result.hash} bits={result.bits} />
+          : <p className="stage-empty">Hash the text to see its fingerprint. Change one letter and run it again.</p>}
+      </Stage>
+      <Stage n={3} label="Output" className="stage-output">
+        <ResultPanel error={error} loading={loading} />
+        {!loading && <HashResult result={result} />}
+        {!result && !all && !error && !loading && <p className="stage-empty">The digest appears here.</p>}
+        {all && !loading && (
+          <div className="digest-compare">
+            <h3 className="col-head"><span>The same text through every algorithm</span><span>bar = digest length</span></h3>
+            <ul>
+              {all.map((r) => (
+                <li key={r.algorithm} className={r.broken ? "broken" : ""}>
+                  <span className="dc-name">{r.name}</span>
+                  <span className="dc-bar" style={{ width: `${(r.bits / 512) * 100}%` }} aria-hidden="true" />
+                  <span className="dc-bits num">{r.bits}</span>
+                  <span className={`tag ${r.broken ? "tag-educational" : "tag-secure"}`}>{r.broken ? "Broken" : "Secure"}</span>
+                  <code className="dc-hash">{r.hash}</code>
+                </li>
+              ))}
+            </ul>
           </div>
-        </Card>
-      )}
-    </>
+        )}
+      </Stage>
+    </Instrument>
   );
 }
 
@@ -139,8 +170,8 @@ function FileHash() {
 
   const wanted = expected.trim().toLowerCase();
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Input">
         <form className="form" onSubmit={run}>
           <label className="field">
             <span className="field-label">File (up to {MAX_UPLOAD_MB} MB — hashed in memory, never saved)</span>
@@ -159,16 +190,28 @@ function FileHash() {
             </button>
           </div>
         </form>
-      </Card>
-      <ResultPanel error={error} loading={loading} />
-      {!loading && <HashResult result={result} />}
-      {result && !loading && wanted && (
-        <VerdictBadge valid={result.hash === wanted} validText="MATCH" invalidText="NO MATCH"
-                      detail={result.hash === wanted
-                        ? "The file is exactly the one that was published."
-                        : "The file differs from the published one — it may be corrupted or tampered with."} />
-      )}
-    </>
+      </Stage>
+      <Stage n={2} label="Fingerprint">
+        <Flow lit={Boolean(result)} label="File hashing pipeline" nodes={[
+          { k: "File", v: file ? formatBytes(file.size) : null, note: file ? file.name : "choose a file" },
+          { k: "Algorithm", v: ALGORITHMS.find((a) => a.value === algorithm)?.label, note: "read in memory" },
+          { k: "Digest", v: result ? `${result.bits} bits` : null, note: "compare with the published one" },
+        ]} />
+        {result && !loading ? <DigestPrint hash={result.hash} bits={result.bits} />
+          : <p className="stage-empty">Hash a file to see its fingerprint.</p>}
+      </Stage>
+      <Stage n={3} label="Output" className="stage-output">
+        <ResultPanel error={error} loading={loading} />
+        {!loading && <HashResult result={result} />}
+        {result && !loading && wanted && (
+          <VerdictBadge valid={result.hash === wanted} validText="MATCH" invalidText="NO MATCH"
+                        detail={result.hash === wanted
+                          ? "The file is exactly the one that was published."
+                          : "The file differs from the published one — it may be corrupted or tampered with."} />
+        )}
+        {!result && !error && !loading && <p className="stage-empty">The digest — and MATCH / NO MATCH if you gave an expected hash — appears here.</p>}
+      </Stage>
+    </Instrument>
   );
 }
 
@@ -211,8 +254,8 @@ function Avalanche() {
   }
 
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Input">
         <form className="form" onSubmit={run}>
           <div className="two-col">
             <label className="field">
@@ -230,32 +273,36 @@ function Avalanche() {
             </button>
           </div>
         </form>
-      </Card>
-      <ResultPanel error={error} loading={loading} />
-      {result && !loading && (
-        <Card title="Avalanche effect">
-          <div className="avalanche-summary">
-            <div>
-              <span className="muted small">Output bits changed</span>
-              <strong className="figure" data-testid="avalanche-percent">{result.percent}%</strong>
-              <span className="muted small">{result.differing_bits} of {result.total_bits}</span>
-            </div>
-            {result.input_differing_bits !== null && (
+      </Stage>
+      <Stage n={2} label="Avalanche effect" className="stage-output">
+        <ResultPanel error={error} loading={loading} />
+        {result && !loading ? (
+          <>
+            <div className="avalanche-summary">
               <div>
-                <span className="muted small">Input bits changed</span>
-                <strong className="figure">{result.input_differing_bits}</strong>
+                <span className="muted small">Output bits changed</span>
+                <strong className="figure" data-testid="avalanche-percent">{result.percent}%</strong>
+                <span className="muted small">{result.differing_bits} of {result.total_bits}</span>
               </div>
-            )}
-          </div>
-          <dl className="kv">
-            <div className="kv-row"><dt>SHA-256(A)</dt><dd><code className="break">{result.hash_a}</code></dd></div>
-            <div className="kv-row"><dt>SHA-256(B)</dt><dd><code className="break">{result.hash_b}</code></dd></div>
-          </dl>
-          <BitGrid diffBits={result.diff_bits} />
-          <p className="muted">{result.note}</p>
-        </Card>
-      )}
-    </>
+              {result.input_differing_bits !== null && (
+                <div>
+                  <span className="muted small">Input bits changed</span>
+                  <strong className="figure">{result.input_differing_bits}</strong>
+                </div>
+              )}
+            </div>
+            <BitGrid diffBits={result.diff_bits} />
+            <dl className="kv">
+              <div className="kv-row"><dt>SHA-256(A)</dt><dd><code className="break">{result.hash_a}</code></dd></div>
+              <div className="kv-row"><dt>SHA-256(B)</dt><dd><code className="break">{result.hash_b}</code></dd></div>
+            </dl>
+            <p className="muted">{result.note}</p>
+          </>
+        ) : (
+          !loading && !error && <p className="stage-empty">Compare two inputs that differ by one character: about half of the 256 output bits flip.</p>
+        )}
+      </Stage>
+    </Instrument>
   );
 }
 
@@ -289,12 +336,13 @@ function Hmac() {
   const verify = (msg = checkMessage) => go(async () => setValid((await cryptoApi.hmacVerify(msg, key, mac)).valid));
 
   return (
-    <>
-      <Card title="Create an HMAC-SHA256 tag">
+    <Instrument>
+      <Stage n={1} label="Create an HMAC-SHA256 tag">
         <form className="form" onSubmit={(e) => { e.preventDefault(); create(); }}>
           <label className="field">
             <span className="field-label">Message</span>
-            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} aria-label="Message" />
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} aria-label="Message"
+                      className="instrument-text short" />
           </label>
           <label className="field">
             <span className="field-label">Shared secret key</span>
@@ -305,12 +353,21 @@ function Hmac() {
             <button type="submit" className="btn btn-primary" disabled={loading || !key}>Create tag</button>
           </div>
         </form>
-      </Card>
-      <ResultPanel error={error} loading={loading} />
+      </Stage>
+      <Stage n={2} label="HMAC">
+        <Flow lit={Boolean(mac)} label="HMAC pipeline" nodes={[
+          { k: "Message", v: `${utf8Length(message)} bytes`, note: "sent in the clear" },
+          { k: "Secret key", v: key ? `${utf8Length(key)} bytes` : null, note: "shared by both sides, never sent" },
+          { k: "HMAC-SHA256", v: "Two hash passes", note: "inner + outer, keyed" },
+          { k: "Tag", v: mac ? "256 bits" : null, note: "travels with the message" },
+        ]} />
+        <ResultPanel error={error} loading={loading} />
+        {mac ? <ResultPanel label="HMAC-SHA256 tag" value={mac} testId="mac" />
+          : <p className="stage-empty">Enter a shared key and create the tag.</p>}
+      </Stage>
       {mac && (
-        <Card title="Verify the tag">
+        <Stage n={3} label="Verify the tag" className="stage-output">
           <p className="muted">Change the message (or the key) and verify again: any change gives a different tag.</p>
-          <ResultPanel label="HMAC-SHA256 tag" value={mac} testId="mac" />
           <label className="field">
             <span className="field-label">Message received</span>
             <textarea value={checkMessage} onChange={(e) => { setCheckMessage(e.target.value); setValid(null); }}
@@ -321,9 +378,9 @@ function Hmac() {
           </div>
           <VerdictBadge valid={valid}
                         detail={valid ? "Message and key match the tag." : "The message or key does not match the tag."} />
-        </Card>
+        </Stage>
       )}
-    </>
+    </Instrument>
   );
 }
 

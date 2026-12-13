@@ -1,12 +1,32 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { KeyRound, Vault } from "lucide-react";
-import Card from "../../components/Card.jsx";
+import { Stage } from "../../components/Instrument.jsx";
 import PasswordInput from "../../components/PasswordInput.jsx";
 import PemBox from "../../components/PemBox.jsx";
 import ResultPanel from "../../components/ResultPanel.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { vaultApi } from "../../services/api.js";
+
+/** Size in bytes of the DER inside a PEM (Base64 body). */
+function derBytes(pem) {
+  const body = (pem ?? "").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  try { return atob(body).length; } catch { return null; }
+}
+
+/** Facts read from the generated keys themselves. */
+function KeyAnatomy({ keys }) {
+  const protectedKey = /ENCRYPTED PRIVATE KEY/.test(keys.private_pem);
+  return (
+    <dl className="fact-row key-anatomy">
+      {keys.bits && <div><dt>Key size</dt><dd>{keys.bits} bits</dd></div>}
+      {keys.algorithm && <div><dt>Algorithm</dt><dd>{keys.algorithm}</dd></div>}
+      <div><dt>Public key</dt><dd>{derBytes(keys.public_pem)} B</dd></div>
+      <div><dt>Private key</dt><dd>{derBytes(keys.private_pem)} B</dd></div>
+      <div><dt>Private PEM</dt><dd className={protectedKey ? "acc" : "amber"}>{protectedKey ? "Encrypted" : "Unprotected"}</dd></div>
+    </dl>
+  );
+}
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -16,7 +36,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  * Keys are kept only in the page's React state — never in browser storage — and
  * are saved to the server only if a signed-in user presses "Save to key vault".
  */
-export default function KeyPairCard({ title = "Generate a key pair", generate, keys, onKeys, filePrefix, children }) {
+export default function KeyPairCard({ title = "Generate a key pair", generate, keys, onKeys, filePrefix, children, n = 1 }) {
   const { user } = useAuth();
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
@@ -51,7 +71,7 @@ export default function KeyPairCard({ title = "Generate a key pair", generate, k
   }
 
   return (
-    <Card title={title} icon={KeyRound}>
+    <Stage n={n} label={title.replace(/^\d+\.\s*/, "")} className="stage-keys">
       <div className="form">
         {children}
         <PasswordInput label="Key password (optional)" value={password} onChange={setPassword}
@@ -65,6 +85,7 @@ export default function KeyPairCard({ title = "Generate a key pair", generate, k
       <ResultPanel error={error} loading={loading} />
       {keys && !loading && (
         <>
+          <KeyAnatomy keys={keys} />
           <div className="pem-pair">
             <PemBox label="Public key — share it" pem={keys.public_pem} filename={`${filePrefix}-public.pem`} />
             <PemBox label="Private key — keep it secret" pem={keys.private_pem} filename={`${filePrefix}-private.pem`}
@@ -96,6 +117,6 @@ export default function KeyPairCard({ title = "Generate a key pair", generate, k
           )}
         </>
       )}
-    </Card>
+    </Stage>
   );
 }

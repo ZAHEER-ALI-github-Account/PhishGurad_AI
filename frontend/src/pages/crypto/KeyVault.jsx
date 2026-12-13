@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Eye, KeyRound, Lock, Plus, Trash2, Unlock } from "lucide-react";
-import Card from "../../components/Card.jsx";
+import { Download, Eye, Lock, Plus, Trash2, Unlock } from "lucide-react";
+import { Flow, Instrument, Stage } from "../../components/Instrument.jsx";
 import CopyButton from "../../components/CopyButton.jsx";
 import PasswordInput from "../../components/PasswordInput.jsx";
 import PemBox from "../../components/PemBox.jsx";
@@ -17,6 +17,15 @@ const NOTE =
 
 /** "a1b2c3d4…" → "a1b2 c3d4 e5f6 …" (first 32 hex characters) */
 const shortFingerprint = (hex) => hex.slice(0, 32).match(/.{4}/g).join(" ") + " …";
+
+/** The key's real fingerprint drawn as a 4×8 print — two keys never look alike. */
+function FingerprintArt({ hex }) {
+  return (
+    <span className="fp-art" aria-hidden="true">
+      {[...hex.slice(0, 32)].map((ch, i) => <span key={i} style={{ "--v": parseInt(ch, 16) / 15 }} />)}
+    </span>
+  );
+}
 
 function AddKeyForm({ onSaved }) {
   const [name, setName] = useState("");
@@ -45,7 +54,7 @@ function AddKeyForm({ onSaved }) {
   }
 
   return (
-    <Card title="Add a key" icon={Plus}>
+    <Stage n={1} label="Deposit a key">
       <form className="form" onSubmit={save}>
         <label className="field">
           <span className="field-label">Name</span>
@@ -73,7 +82,7 @@ function AddKeyForm({ onSaved }) {
         </div>
       </form>
       <ResultPanel error={error} loading={loading} />
-    </Card>
+    </Stage>
   );
 }
 
@@ -116,7 +125,8 @@ function VaultEntry({ entry, onDeleted }) {
   return (
     <li className="vault-entry">
       <div className="vault-entry-head">
-        <div>
+        <FingerprintArt hex={entry.fingerprint} />
+        <div className="vault-entry-title">
           <h3>{entry.name}</h3>
           <p className="muted small">
             <span className="badge">{entry.algorithm}</span> · fingerprint <code>{shortFingerprint(entry.fingerprint)}</code>
@@ -194,23 +204,38 @@ export default function KeyVault() {
     <div className="page">
       <ToolHeader title="Key vault" lab={11} secure
                   intro={`Key pairs saved to ${user?.username ?? "your"}'s account. Generating keys never stores them — only what you save here.`} />
-      <SecurityNote level="secure" note={NOTE} />
       <ResultPanel error={error} />
-      <Card title={`Your keys${entries ? ` (${entries.length})` : ""}`} icon={KeyRound}>
-        {entries === null && !error && <p className="muted">Loading…</p>}
-        {entries?.length === 0 && (
-          <p className="muted">
-            Your vault is empty. Generate a key pair on the RSA or Signatures page and press "Save to key vault",
-            or paste one below.
-          </p>
-        )}
-        {entries?.length > 0 && (
-          <ul className="vault-list" data-testid="vault-list">
-            {entries.map((entry) => <VaultEntry key={entry.id} entry={entry} onDeleted={load} />)}
-          </ul>
-        )}
-      </Card>
-      <AddKeyForm onSaved={load} />
+      <Instrument>
+        <AddKeyForm onSaved={load} />
+
+        <Stage n={2} label="Sealing">
+          <Flow lit label="How a key is stored" nodes={[
+            { k: "Public key", v: "Stored as is", note: "anyone may see it" },
+            { k: "Private key", v: "AES-256-GCM", note: "under the server's master key" },
+            { k: "Database", v: "Ciphertext only", note: "the list never includes it" },
+            { k: "Reveal", v: "Password again", note: "your account password, every time" },
+          ]} />
+          <SecurityNote level="secure" note={NOTE} />
+        </Stage>
+
+        <Stage n={3} label={`Your keys${entries ? ` (${entries.length})` : ""}`} className="stage-output">
+          {entries === null && !error && <p className="muted">Loading…</p>}
+          {entries?.length === 0 && (
+            <div className="vault-empty">
+              <span className="forthcoming-word" aria-hidden="true">Empty<span className="acc">.</span></span>
+              <p className="muted">
+                Your vault is empty. Generate a key pair on the RSA or Signatures page and press "Save to key vault",
+                or paste one above.
+              </p>
+            </div>
+          )}
+          {entries?.length > 0 && (
+            <ul className="vault-list" data-testid="vault-list">
+              {entries.map((entry) => <VaultEntry key={entry.id} entry={entry} onDeleted={load} />)}
+            </ul>
+          )}
+        </Stage>
+      </Instrument>
     </div>
   );
 }

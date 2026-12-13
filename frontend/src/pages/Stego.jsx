@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, EyeOff, Lock, ScanEye, TriangleAlert } from "lucide-react";
-import Card from "../components/Card.jsx";
+import { Instrument, Stage } from "../components/Instrument.jsx";
 import ModeToggle from "../components/ModeToggle.jsx";
 import PasswordInput from "../components/PasswordInput.jsx";
 import ResultPanel from "../components/ResultPanel.jsx";
@@ -52,6 +52,47 @@ function EncryptionNote({ encrypted }) {
   );
 }
 
+/** The payload against the image's capacity, to scale. */
+function CapacityBar({ needed, capacity }) {
+  const over = needed > capacity;
+  const pct = Math.min(100, (100 * needed) / capacity);
+  return (
+    <figure className="cap-bar">
+      <div className="cap-track" role="img" aria-label={`${needed} of ${capacity} bytes`}>
+        <span className={over ? "over" : ""} style={{ width: `${Math.max(pct, 0.6)}%` }} />
+      </div>
+      <figcaption><strong className={over ? "alarm" : ""}>{pct < 0.1 ? "<0.1" : pct.toFixed(1)}%</strong> of the image's room —
+        {" "}{needed.toLocaleString()} of {capacity.toLocaleString()} bytes</figcaption>
+    </figure>
+  );
+}
+
+/** The message's first bits, each going into the last bit of the next red, green or blue value. */
+function BitSlots({ message }) {
+  const bytes = [...new TextEncoder().encode(message)].slice(0, 3);
+  const bits = bytes.flatMap((b) => [...b.toString(2).padStart(8, "0")]);
+  const channels = ["R", "G", "B"];
+  return (
+    <figure className="bit-slots">
+      <div className="bs-bytes">
+        {bytes.map((b, i) => (
+          <span key={i} className="bs-byte"><b>{new TextDecoder().decode(new Uint8Array([b]))}</b>{b.toString(2).padStart(8, "0")}</span>
+        ))}
+      </div>
+      <ol className="bs-slots" aria-label="Message bits placed in colour values">
+        {bits.map((bit, i) => (
+          <li key={i} style={{ "--i": i }} className={`ch-${channels[i % 3].toLowerCase()}`}>
+            <span className="bs-ch">{channels[i % 3]}{Math.floor(i / 3) + 1}</span>
+            <span className="bs-val">xxxxxxx<b>{bit}</b></span>
+          </li>
+        ))}
+      </ol>
+      <figcaption>Each message bit replaces the last bit (xxxxxxx<b>·</b>) of one colour value — it changes by at most 1 of 255.
+        R1 = red of pixel 1. (A 4-byte length header goes in first.)</figcaption>
+    </figure>
+  );
+}
+
 function HidePanel({ onTryReveal }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -97,8 +138,8 @@ function HidePanel({ onTryReveal }) {
   const stegoBlob = () => base64ToBlob(result.image_png_base64);
 
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Input">
         <form className="form" onSubmit={hide}>
           <label className="field">
             <span className="field-label">PNG image (up to {MAX_UPLOAD_MB} MB and 10 megapixels — processed in memory only)</span>
@@ -130,19 +171,29 @@ function HidePanel({ onTryReveal }) {
             {!fits && <span className="field-error">Too long for this image — use a bigger image or a shorter message.</span>}
           </div>
         </form>
-      </Card>
+      </Stage>
 
+      <Stage n={2} label="Least significant bits">
+        {info ? <CapacityBar needed={needed} capacity={info.capacity_bytes} />
+          : <p className="stage-empty">Choose a PNG to see how much it can hold.</p>}
+        {message && (password
+          ? <p className="callout callout-ok"><Lock size={16} aria-hidden="true" /> With a password, the AES-256-GCM token ({needed.toLocaleString()} bytes) is hidden instead of the text — its bits look random.</p>
+          : <BitSlots message={message} />)}
+      </Stage>
+
+      <Stage n={3} label="Output" className="stage-output">
       <ResultPanel error={error} loading={loading} />
-
+      {!result && !error && !loading && <p className="stage-empty">The image with the hidden message — and the difference you cannot see — appears here.</p>}
       {result && !loading && (
-        <Card title="Done — the message is inside the image">
+        <div className="stego-result">
+          <h3 className="col-head"><span>Done — the message is inside the image</span><span>{result.encrypted ? "encrypted" : "not encrypted"}</span></h3>
           <dl className="fact-row">
             <div><dt>Hidden payload</dt><dd>{result.payload_bytes.toLocaleString()} bytes</dd></div>
             <div><dt>Capacity used</dt><dd>{((100 * result.payload_bytes) / result.capacity_bytes).toFixed(1)}%</dd></div>
             <div><dt>Colour values changed</dt><dd>{result.bits_changed.toLocaleString()}</dd></div>
             <div><dt>Encrypted</dt><dd>{result.encrypted ? "Yes" : "No"}</dd></div>
           </dl>
-          <div className="stego-images">
+          <div className="stego-images three">
             <figure>
               <img src={preview} alt="Original image" />
               <figcaption>Original</figcaption>
@@ -170,9 +221,10 @@ function HidePanel({ onTryReveal }) {
           <p className="muted small">
             Keep it as PNG: converting to JPEG or sending it through apps that recompress images destroys the hidden bits.
           </p>
-        </Card>
+        </div>
       )}
-    </>
+      </Stage>
+    </Instrument>
   );
 }
 
@@ -198,8 +250,8 @@ function RevealPanel({ initialFile }) {
   }
 
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Input">
         <form className="form" onSubmit={reveal}>
           <label className="field">
             <span className="field-label">PNG image that may contain a hidden message</span>
@@ -214,7 +266,9 @@ function RevealPanel({ initialFile }) {
             </button>
           </div>
         </form>
-      </Card>
+      </Stage>
+      <Stage n={2} label="Extract" className="stage-output">
+      {!result && !error && !loading && <p className="stage-empty">The last bit of every colour value is read back, the length header first, then the message.</p>}
       <ResultPanel
         label={result ? `Hidden message (${result.payload_bytes} bytes${result.encrypted ? ", was encrypted" : ", was NOT encrypted"})` : undefined}
         value={result?.message}
@@ -222,7 +276,8 @@ function RevealPanel({ initialFile }) {
         loading={loading}
         testId="revealed"
       />
-    </>
+      </Stage>
+    </Instrument>
   );
 }
 

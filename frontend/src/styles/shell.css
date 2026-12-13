@@ -29,7 +29,7 @@ kbd { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; bo
 .index-count { color: var(--muted); }
 .user-chip { display: inline-flex; align-items: center; gap: var(--s2); }
 .avatar { display: grid; place-items: center; width: 24px; height: 24px; background: var(--acc); color: var(--acc-ink); font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0; }
-.user-name { text-transform: none; letter-spacing: 0.02em; font-size: var(--t-small); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.user-name { white-space: nowrap; text-transform: none; letter-spacing: 0.02em; font-size: var(--t-small); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
 
 /* section strip — a running contents line */
 .section-strip { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter); display: flex; justify-content: space-between; gap: var(--s3); overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--rule); }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, Dices, Gauge, Hash, ShieldAlert, ShieldCheck, Timer, X } from "lucide-react";
-import Card from "../components/Card.jsx";
+import { Flow, Instrument, Stage } from "../components/Instrument.jsx";
 import ModeToggle from "../components/ModeToggle.jsx";
 import PasswordInput from "../components/PasswordInput.jsx";
 import ResultPanel from "../components/ResultPanel.jsx";
@@ -49,6 +49,25 @@ function StrengthMeter({ score, label }) {
   );
 }
 
+/** Entropy on a 0–128-bit ruler: raw entropy, and what is left after common patterns are discounted. */
+function EntropyScale({ raw, effective }) {
+  const pct = (bits) => `${Math.min(bits, 128) / 1.28}%`;
+  return (
+    <figure className="entropy-scale-fig">
+      <div className="es-track" role="img" aria-label={`Entropy ${raw} bits; ${effective} bits after patterns`}>
+        <span className="es-raw" style={{ width: pct(raw) }} />
+        <span className="es-eff" style={{ width: pct(effective) }} />
+        {[0, 32, 64, 96, 128].map((t) => <span key={t} className="es-tick" style={{ left: `${t / 1.28}%` }}><i>{t}</i></span>)}
+      </div>
+      <figcaption className="legend">
+        <span><span className="swatch es-swatch-eff" /> after patterns: {effective} bits</span>
+        <span><span className="swatch es-swatch-raw" /> raw entropy: {raw} bits</span>
+        <span>each extra bit doubles the guesses</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 function Analyzer({ initial }) {
   const [password, setPassword] = useState(initial ?? "");
   const [result, setResult] = useState(null);
@@ -63,8 +82,8 @@ function Analyzer({ initial }) {
   }, []);
 
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Input">
         <form className="form" onSubmit={(e) => { e.preventDefault(); run(); }}>
           <PasswordInput label="Password to test" value={password} onChange={setPassword}
                          help="Checked on your own PhishGuard server; it is never stored or logged." />
@@ -74,28 +93,46 @@ function Analyzer({ initial }) {
             </button>
           </div>
         </form>
-      </Card>
-      <ResultPanel error={error} loading={loading} />
+      </Stage>
+      <Stage n={2} label="Entropy">
+        <ResultPanel error={error} loading={loading} />
+        {result && !loading ? (
+          <>
+            <Flow lit label="Strength calculation" nodes={[
+              { k: "Length", v: result.length, note: "characters" },
+              { k: "Pool", v: result.pool_size, note: "possible characters" },
+              { k: "Entropy", v: `${result.entropy_bits} bits`, note: "length × log₂(pool)" },
+              { k: "After patterns", v: `${result.effective_bits} bits`, note: "common words, sequences, repeats", tone: result.score < 2 ? "alarm" : "" },
+            ]} />
+            <EntropyScale raw={result.entropy_bits} effective={result.effective_bits} />
+            <p className="formula small">
+              entropy = length × log₂(pool) = {result.length} × log₂({result.pool_size}) = {result.entropy_bits} bits
+            </p>
+            <div className="chips class-chips">
+              {Object.entries(result.classes).filter(([name, used]) => name !== "other" || used).map(([name, used]) => (
+                <span key={name} className={`chip ${used ? "chip-yes" : "chip-no"}`}>
+                  {used ? <Check size={12} aria-hidden="true" /> : <X size={12} aria-hidden="true" />} {CLASS_LABELS[name]}
+                </span>
+              ))}
+            </div>
+          </>
+        ) : (
+          !loading && !error && <p className="stage-empty">Analyse a password to see how many guesses it would take.</p>
+        )}
+      </Stage>
       {result && !loading && (
-        <Card title="Result">
+        <Stage n={3} label="Verdict" className="stage-output">
+          <div className="crack-hero">
+            <span className="kicker">Crack time at 10¹⁰ guesses/s</span>
+            <strong data-testid="crack-time">{result.crack_time}</strong>
+          </div>
           <StrengthMeter score={result.score} label={result.label} />
           <dl className="fact-row">
-            <div><dt>Crack time at 10¹⁰ guesses/s</dt><dd data-testid="crack-time">{result.crack_time}</dd></div>
             <div><dt>Entropy</dt><dd>{result.entropy_bits} bits</dd></div>
             <div><dt>After patterns</dt><dd>{result.effective_bits} bits</dd></div>
             <div><dt>Length</dt><dd>{result.length}</dd></div>
             <div><dt>Pool</dt><dd>{result.pool_size}</dd></div>
           </dl>
-          <p className="formula small">
-            entropy = length × log₂(pool) = {result.length} × log₂({result.pool_size}) = {result.entropy_bits} bits
-          </p>
-          <div className="chips class-chips">
-            {Object.entries(result.classes).filter(([name, used]) => name !== "other" || used).map(([name, used]) => (
-              <span key={name} className={`chip ${used ? "chip-yes" : "chip-no"}`}>
-                {used ? <Check size={12} aria-hidden="true" /> : <X size={12} aria-hidden="true" />} {CLASS_LABELS[name]}
-              </span>
-            ))}
-          </div>
           {result.common && (
             <p className="field-error"><ShieldAlert size={14} aria-hidden="true" /> On the list of the most common passwords.</p>
           )}
@@ -109,9 +146,9 @@ function Analyzer({ initial }) {
             <h4>Suggestions</h4>
             <ul className="plain-list">{result.suggestions.map((s) => <li key={s}>{s}</li>)}</ul>
           </div>
-        </Card>
+        </Stage>
       )}
-    </>
+    </Instrument>
   );
 }
 
@@ -120,9 +157,18 @@ function HashDemo() {
   const [result, setResult] = useState(null);
   const { error, loading, act } = useAction();
 
+  const slowest = result ? Math.max(...result.rows.map((r) => r.ms)) : 1;
+  const fastest = result ? Math.min(...result.rows.map((r) => r.ms)) : 1;
+  const logPct = (ms) => {
+    const lo = Math.log10(Math.max(fastest, 1e-4)) - 0.3;
+    const hi = Math.log10(slowest);
+    return `${Math.max(3, ((Math.log10(Math.max(ms, 1e-4)) - lo) / (hi - lo)) * 100)}%`;
+  };
+  const time = (ms) => (ms < 1 ? `${(ms * 1000).toFixed(0)} µs` : `${ms.toFixed(0)} ms`);
+
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Input">
         <form className="form" onSubmit={(e) => {
           e.preventDefault();
           act(async () => setResult(await passwordApi.hashDemo(password)));
@@ -139,10 +185,31 @@ function HashDemo() {
             {loading && <span className="muted small">bcrypt and Argon2id take a moment — that is the point.</span>}
           </div>
         </form>
-      </Card>
-      <ResultPanel error={error} loading={loading} />
+      </Stage>
+      <Stage n={2} label="Cost per guess">
+        <ResultPanel error={error} loading={loading} />
+        {result && !loading ? (
+          <>
+            <ul className="cost-ladder" aria-label="Time per hash, log scale">
+              {result.rows.map((row) => (
+                <li key={row.algorithm} className={row.salted && row.ms > 10 ? "slow" : ""}>
+                  <span className="cl-name">{row.name}</span>
+                  <span className="cl-track"><span className="cl-bar" style={{ width: logPct(row.ms) }} /></span>
+                  <span className="cl-time num">{time(row.ms)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">
+              <Timer size={14} aria-hidden="true" /> An attacker guessing passwords pays the same time per guess: microseconds
+              for MD5 and SHA-256, hundreds of milliseconds (and 64 MiB of memory for Argon2id) for the slow hashes. Log scale.
+            </p>
+          </>
+        ) : (
+          !loading && !error && <p className="stage-empty">Hash a password to time all five methods on this server.</p>
+        )}
+      </Stage>
       {result && !loading && (
-        <Card title="Five ways to store the same password">
+        <Stage n={3} label="Five ways to store it" className="stage-output">
           <div className="table-wrap">
             <table className="data-table hash-demo-table">
               <thead>
@@ -155,7 +222,7 @@ function HashDemo() {
                       <strong>{row.name}</strong>
                       <span className="cell-note">{row.note}</span>
                     </td>
-                    <td className="num">{row.ms < 1 ? `${(row.ms * 1000).toFixed(0)} µs` : `${row.ms.toFixed(0)} ms`}</td>
+                    <td className="num">{time(row.ms)}</td>
                     <td>{row.salted ? "Yes" : "No"}</td>
                     <td>
                       <span className={`tag ${row.same_both_times ? "tag-educational" : "tag-secure"}`}>
@@ -174,13 +241,9 @@ function HashDemo() {
           {result.bcrypt_truncated && (
             <p className="field-help">bcrypt only uses the first 72 bytes of a password, so longer passwords were cut for bcrypt.</p>
           )}
-          <p className="muted small">
-            <Timer size={14} aria-hidden="true" /> An attacker guessing passwords pays the same time per guess: microseconds
-            for MD5 and SHA-256, hundreds of milliseconds (and 64 MiB of memory for Argon2id) for the slow hashes.
-          </p>
-        </Card>
+        </Stage>
       )}
-    </>
+    </Instrument>
   );
 }
 
@@ -196,8 +259,8 @@ function Generator({ onAnalyze }) {
   const generate = () => act(async () => setResult(await passwordApi.generate({ mode, length, words, separator, ...classes })));
 
   return (
-    <>
-      <Card>
+    <Instrument>
+      <Stage n={1} label="Recipe">
         <div className="form">
           <ModeToggle value={mode} onChange={(m) => { setMode(m); setResult(null); }} label="Type"
                       options={[{ value: "password", label: "Random password" }, { value: "passphrase", label: "Passphrase" }]} />
@@ -244,8 +307,23 @@ function Generator({ onAnalyze }) {
             </button>
           </div>
         </div>
-      </Card>
-      <ResultPanel
+      </Stage>
+      <Stage n={2} label="secrets">
+        <Flow lit={Boolean(result)} label="Generator pipeline" nodes={mode === "password" ? [
+          { k: "Length", v: length, note: "characters" },
+          { k: "Pool", v: Object.values(classes).filter(Boolean).length + " classes", note: Object.keys(classes).filter((c) => classes[c]).map((c) => CLASS_LABELS[c]).join(", ") || "none chosen" },
+          { k: "secrets", v: "CSPRNG", note: "Python's secure generator" },
+          { k: "Entropy", v: result ? `${result.entropy_bits} bits` : null, note: "from the server" },
+        ] : [
+          { k: "Words", v: words, note: "picked at random" },
+          { k: "Separator", v: separator === " " ? "space" : separator || "none", note: "between words" },
+          { k: "secrets", v: "CSPRNG", note: "Python's secure generator" },
+          { k: "Entropy", v: result ? `${result.entropy_bits} bits` : null, note: "from the server" },
+        ]} />
+      </Stage>
+      <Stage n={3} label="Output" className="stage-output">
+        {!result && !error && !loading && <p className="stage-empty">Generate to get a password you can use.</p>}
+        <ResultPanel
         label={result ? `${result.entropy_bits} bits of entropy · ${result.detail}` : undefined}
         value={result?.password}
         error={error}
@@ -257,7 +335,8 @@ function Generator({ onAnalyze }) {
           </button>
         )}
       />
-    </>
+      </Stage>
+    </Instrument>
   );
 }
 
