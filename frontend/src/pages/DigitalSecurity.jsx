@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { EyeOff, Fingerprint, KeyRound, ShieldAlert } from "lucide-react";
+import { ArrowUpRight, EyeOff, KeyRound, ShieldAlert } from "lucide-react";
 import LabList from "../components/LabList.jsx";
 
 const TOOLS = [
@@ -14,27 +14,34 @@ const TOOLS = [
 /** Digital Security: password security (Lab 03), threats (Lab 02) and steganography (Lab 12). */
 export default function DigitalSecurity() {
   return (
-    <div className="page">
+    <div className="page digital-page">
       <header className="page-header">
-        <Fingerprint size={28} className="page-icon" aria-hidden="true" />
-        <div>
-          <h1>Digital Security</h1>
-          <p className="muted">Password security, threat library and steganography.</p>
+        <div className="running-head">
+          <span className="kicker">Section 06 · Protect</span>
+          <span className="kicker">Labs 02, 03, 12</span>
         </div>
+        <h1 className="page-title"><span className="reveal"><span>Digital Security</span></span></h1>
+        <p className="page-standfirst">Password security, threat library and steganography.</p>
       </header>
 
-      <div className="grid tool-grid">
-        {TOOLS.map(({ to, title, lab, icon: Icon, description }) => (
-          <Link key={to} to={to} className="tool-card">
-            <div className="tool-card-head">
-              <Icon size={20} className="card-icon" aria-hidden="true" />
-              <h3>{title}</h3>
-              <span className="badge">Lab {String(lab).padStart(2, "0")}</span>
-            </div>
-            <p className="muted">{description}</p>
-          </Link>
+      <ol className="feature-list stagger">
+        {TOOLS.map(({ to, title, lab, icon: Icon, description }, i) => (
+          <li key={to} style={{ "--i": i }}>
+            <Link to={to} className="feature-row spot">
+              <span className="feature-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <span className="feature-main">
+                <span className="feature-title">{title}</span>
+                <span className="feature-desc">{description}</span>
+              </span>
+              <span className="feature-meta">
+                <Icon size={22} className="icon-tile" aria-hidden="true" />
+                <span className="badge">Lab {String(lab).padStart(2, "0")}</span>
+              </span>
+              <ArrowUpRight size={28} className="feature-go" aria-hidden="true" />
+            </Link>
+          </li>
         ))}
-      </div>
+      </ol>
 
       <h2 className="section-heading">Labs in this section</h2>
       <LabList section="Digital Security" />

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ArrowDownUp, Play } from "lucide-react";
-import Card from "../../components/Card.jsx";
 import CipherStepper from "../../components/CipherStepper.jsx";
 import ModeToggle from "../../components/ModeToggle.jsx";
 import ResultPanel from "../../components/ResultPanel.jsx";
@@ -87,65 +86,81 @@ export default function CipherPage({
       {tab !== "cipher" ? (
         extraTabs.find((t) => t.value === tab)?.render()
       ) : (
-        <>
-          <Card>
-            <form
-              className="form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                run();
-              }}
-            >
-              <ModeToggle value={mode} onChange={changeMode} />
-              <label className="field">
-                <span className="field-label">
-                  {mode === "encrypt" ? "Plaintext" : "Ciphertext"}
-                  <span className={`counter ${tooLong ? "over" : ""}`}>{text.length} / {MAX_TEXT}</span>
-                </span>
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  rows={4}
-                  spellCheck={false}
-                  aria-label="Input text"
-                />
-              </label>
-              {renderKeyFields && <div className="key-fields">{renderKeyFields(keyParams, setKeyParams)}</div>}
-              <div className="form-actions">
-                <button type="submit" className="btn btn-primary" disabled={loading || tooLong}>
-                  <Play size={16} aria-hidden="true" /> Run {mode}
-                </button>
-                {tooLong && <span className="field-error">Text is limited to {MAX_TEXT} characters.</span>}
-              </div>
-            </form>
-          </Card>
-
-          <ResultPanel
-            label={mode === "encrypt" ? "Ciphertext" : "Plaintext"}
-            value={result?.output}
-            error={error}
-            loading={loading}
-            hint={cleaned !== undefined && cleaned !== result?.output
-              ? `Best guess without the filler/padding letters: ${cleaned}` : undefined}
-            actions={result && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={sendToOtherMode}>
-                <ArrowDownUp size={14} aria-hidden="true" /> Send to {otherMode}
-              </button>
-            )}
-          />
-
-          {result && (
-            <CipherStepper steps={result.steps} active={activeStep} onSelect={setActiveStep} />
-          )}
+        <div className="instrument">
+          <section className="stage stage-input" aria-labelledby="stage-input">
+            <h2 className="stage-label" id="stage-input"><span className="stage-n" aria-hidden="true">01</span> Input</h2>
+            <div className="stage-body">
+              <form
+                className="form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  run();
+                }}
+              >
+                <ModeToggle value={mode} onChange={changeMode} />
+                <label className="field">
+                  <span className="field-label">
+                    {mode === "encrypt" ? "Plaintext" : "Ciphertext"}
+                    <span className={`counter ${tooLong ? "over" : ""}`}>{text.length} / {MAX_TEXT}</span>
+                  </span>
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    rows={4}
+                    spellCheck={false}
+                    aria-label="Input text"
+                    className="instrument-text"
+                  />
+                </label>
+                {renderKeyFields && <div className="key-fields">{renderKeyFields(keyParams, setKeyParams)}</div>}
+                <div className="form-actions">
+                  <button type="submit" className="btn btn-primary" disabled={loading || tooLong}>
+                    <Play size={16} aria-hidden="true" /> Run {mode}
+                  </button>
+                  {tooLong && <span className="field-error">Text is limited to {MAX_TEXT} characters.</span>}
+                </div>
+              </form>
+            </div>
+          </section>
 
           {renderWidget && (
-            <Card title={widgetTitle} className="widget-card">
-              {renderWidget({ result, keyParams, text, activeStep, setActiveStep })}
-            </Card>
+            <section className="stage stage-visual widget-card" aria-labelledby="stage-visual">
+              <h2 className="stage-label" id="stage-visual"><span className="stage-n" aria-hidden="true">02</span> {widgetTitle}</h2>
+              <div className="stage-body">
+                {renderWidget({ result, keyParams, text, activeStep, setActiveStep })}
+              </div>
+            </section>
           )}
 
+          <section className="stage stage-output" aria-labelledby="stage-output">
+            <h2 className="stage-label" id="stage-output">
+              <span className="stage-n" aria-hidden="true">{renderWidget ? "03" : "02"}</span> Output
+            </h2>
+            <div className="stage-body">
+              {!result && !error && !loading && (
+                <p className="stage-empty">Run the cipher to see the {mode === "encrypt" ? "ciphertext" : "plaintext"} and every step.</p>
+              )}
+              <ResultPanel
+                label={mode === "encrypt" ? "Ciphertext" : "Plaintext"}
+                value={result?.output}
+                error={error}
+                loading={loading}
+                hint={cleaned !== undefined && cleaned !== result?.output
+                  ? `Best guess without the filler/padding letters: ${cleaned}` : undefined}
+                actions={result && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={sendToOtherMode}>
+                    <ArrowDownUp size={14} aria-hidden="true" /> Send to {otherMode}
+                  </button>
+                )}
+              />
+              {result && (
+                <CipherStepper steps={result.steps} active={activeStep} onSelect={setActiveStep} />
+              )}
+            </div>
+          </section>
+
           <SecurityNote note={result?.security_note ?? DEFAULT_NOTE} level="educational" />
-        </>
+        </div>
       )}
     </div>
   );

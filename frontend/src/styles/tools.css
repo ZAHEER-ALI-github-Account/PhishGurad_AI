@@ -1,1 +1,163 @@
-/* Tool widgets — filled in as each tool is designed. */
+/* Tools: the lab instruments — cipher frame, transformation visuals, widgets. */
+
+/* ---------- instrument frame: 01 Input → 02 Transformation → 03 Output ---------- */
+.instrument { display: flex; flex-direction: column; gap: var(--s7); }
+.stage { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s6); border-top: 1px solid var(--ink); padding-top: var(--s4); }
+.stage-label { display: flex; flex-direction: column; gap: var(--s2); font-family: var(--font-mono); font-size: var(--t-micro); font-weight: 500; letter-spacing: var(--track-kicker); text-transform: uppercase; color: var(--soft); align-self: start; position: sticky; top: 130px; }
+.stage-n { font-family: var(--font-display); font-weight: 600; font-size: 5rem; line-height: 0.8; letter-spacing: -0.06em; color: var(--rule-2); text-transform: none; transition: color var(--d-med); }
+.stage:focus-within .stage-n, .stage:hover .stage-n { color: var(--acc); }
+.stage-body { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+.instrument-text { font-size: 1.35rem; line-height: 1.45; min-height: 7.5em; padding: var(--s4); letter-spacing: 0.01em; }
+.stage-output .result { border-left-width: 3px; }
+.stage-output .result-value { font-family: var(--font-mono); font-size: clamp(1.15rem, 2vw, 1.6rem); line-height: 1.45; letter-spacing: 0.02em; color: var(--acc); word-break: break-word; }
+.stage-empty { padding: var(--s5) 0; color: var(--muted); border-bottom: 1px dashed var(--rule-2); font-family: var(--font-mono); font-size: var(--t-small); }
+.instrument > .security-note { margin-top: calc(var(--s4) * -1); }
+
+/* ---------- alphabet rows (substitution map) ---------- */
+.alphabet-rows { font-family: var(--font-mono); font-size: 13px; border-collapse: collapse; }
+.alphabet-rows th { text-align: left; font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); padding: 0 var(--s3) 0 0; font-weight: 500; white-space: nowrap; }
+.alphabet-rows td { width: 28px; min-width: 24px; height: 34px; text-align: center; border-right: 1px solid var(--rule); color: var(--muted); }
+.alphabet-rows tr + tr td { border-top: 1px solid var(--rule-2); }
+.alphabet-rows td.used { color: var(--bg); background: var(--ink); }
+.alphabet-rows tr + tr td.used { background: var(--acc); color: var(--acc-ink); }
+
+/* ---------- Caesar wheel ---------- */
+.caesar-visual { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s6); align-items: center; }
+.alphabet-wheel { max-width: 100%; height: auto; overflow: visible; }
+.wheel-ring { fill: none; stroke: var(--rule-2); stroke-width: 1; }
+.wheel-ring.inner { stroke-dasharray: 2 4; }
+.wheel-hub { fill: var(--bg-raise); stroke: var(--rule); }
+.wheel-letter text { font-family: var(--font-mono); font-size: 12px; text-anchor: middle; dominant-baseline: central; transition: fill var(--d-med); }
+.wheel-letter .plain { fill: var(--muted); }
+.wheel-letter .cipher { fill: var(--rule-2); }
+.wheel-letter.active .plain { fill: var(--ink); font-weight: 700; }
+.wheel-letter.active .cipher { fill: var(--acc); font-weight: 700; }
+.wheel-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; fill: var(--muted); text-anchor: middle; }
+.wheel-shift { font-family: var(--font-display); font-size: 34px; font-weight: 600; fill: var(--acc); text-anchor: middle; dominant-baseline: central; letter-spacing: -0.04em; }
+
+/* ---------- Caesar attack ---------- */
+.crack-result .result-value { color: var(--acc); font-size: 1.2rem; white-space: pre-wrap; }
+.crack-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s6); align-items: end; }
+.crack-facts > div { display: flex; flex-direction: column; gap: var(--s2); }
+.meter-block { padding-bottom: var(--s3); }
+
+/* ---------- Affine working ---------- */
+.affine-visual { display: flex; flex-direction: column; gap: var(--s3); }
+.formula { font-family: var(--font-mono); font-size: clamp(1.1rem, 2vw, 1.5rem); color: var(--acc); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+
+/* ---------- Playfair key square ---------- */
+.playfair-visual { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.playfair-visual > div { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.key-square-figure { display: flex; flex-direction: column; gap: var(--s4); }
+.key-square { display: grid; grid-template-rows: repeat(5, 1fr); border-top: 1px solid var(--rule-2); border-left: 1px solid var(--rule-2); width: max-content; }
+.key-square-row { display: grid; grid-template-columns: repeat(5, 56px); }
+.key-cell { height: 56px; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.6rem; font-weight: 500; border-right: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); color: var(--soft); transition: background var(--d-med), color var(--d-med); }
+.key-cell.source { background: var(--ink); color: var(--bg); }
+.key-cell.target { background: var(--acc); color: var(--acc-ink); }
+.key-square-figure figcaption { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--t-small); }
+.pair-flow { display: inline-flex; align-items: center; gap: var(--s2); font-family: var(--font-mono); }
+.pair-flow .tag { font-size: 14px; padding: 4px 10px; }
+
+/* ---------- Rail fence, columnar, Vigenère grids ---------- */
+.rail-grid, .columnar-grid, .shift-table { font-family: var(--font-mono); font-size: 13px; border-collapse: collapse; }
+.rail-grid th { font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding-right: var(--s3); white-space: nowrap; text-align: left; }
+.rail-grid td { width: 26px; min-width: 26px; height: 32px; text-align: center; border-bottom: 1px solid var(--rule); }
+.rail-grid td.empty { color: var(--rule-2); }
+.rail-grid td.filled { color: var(--acc); font-weight: 700; }
+.columnar-grid th, .columnar-grid td, .shift-table th, .shift-table td { width: 36px; min-width: 32px; height: 34px; text-align: center; border: 1px solid var(--rule); }
+.columnar-grid thead th { color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.columnar-grid .ranks th { color: var(--acc); font-weight: 500; font-size: 11px; height: 24px; }
+.shift-table th { text-align: left; padding: 0 var(--s3); font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 500; white-space: nowrap; width: auto; }
+.shift-table tr:last-child td { color: var(--acc); font-weight: 700; }
+
+/* ---------- step-by-step: data grids ---------- */
+.data-grid td { font-family: var(--font-mono); }
+
+/* ---------- AES block mode visual ---------- */
+.block-row { display: flex; flex-direction: column; gap: var(--s2); }
+.block-row h4 { font-family: var(--font-mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--soft); font-weight: 500; }
+.blocks { display: flex; flex-wrap: wrap; gap: 0; border-left: 1px solid var(--rule-2); }
+.block { display: flex; flex-direction: column; gap: 4px; padding: var(--s3); min-width: 120px; border: 1px solid var(--rule-2); border-left: 0; background: var(--bg-raise); }
+.block.repeat { background: var(--alarm-dim); border-color: var(--alarm); color: var(--ink); }
+.block-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.block.repeat .block-label { color: var(--alarm); }
+.block code { font-size: 13px; }
+
+/* ---------- Hashing avalanche bit grid ---------- */
+.bit-grid-figure { display: flex; flex-direction: column; gap: var(--s3); }
+.bit-grid { display: grid; grid-template-columns: repeat(32, 1fr); gap: 2px; max-width: 640px; }
+.bit { aspect-ratio: 1; background: var(--rule); }
+.bit.changed { background: var(--acc); }
+.avalanche-summary { display: flex; align-items: baseline; gap: var(--s4); flex-wrap: wrap; }
+
+/* ---------- Password ---------- */
+.strength { display: flex; flex-direction: column; gap: var(--s3); }
+.strength-segments { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-width: 520px; }
+.strength-segments.wide { max-width: none; }
+.strength-segments span { height: 10px; background: var(--rule); transform-origin: left; transition: background var(--d-med); }
+.strength-0 .strength-segments .filled, .strength-1 .strength-segments .filled, .strength-segments .filled.critical { background: var(--alarm); }
+.strength-2 .strength-segments .filled, .strength-segments .filled.warning { background: var(--amber); }
+.strength-3 .strength-segments .filled, .strength-4 .strength-segments .filled, .strength-segments .filled.good { background: var(--acc); }
+.strength-critical .strength-segments .filled { background: var(--alarm); }
+.strength-warning .strength-segments .filled { background: var(--amber); }
+.strength-good .strength-segments .filled { background: var(--acc); }
+.strength-label { display: inline-flex; align-items: center; gap: var(--s2); font-family: var(--font-display); font-size: 1.8rem; font-weight: 600; letter-spacing: -0.03em; }
+.class-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.hash-demo-table td { vertical-align: top; }
+.hash-cell { word-break: break-all; font-size: 12px; color: var(--soft); }
+
+/* ---------- Threats ---------- */
+.threat-grid { columns: 2; column-gap: var(--s7); }
+.threat-card { break-inside: avoid; padding: var(--s4) 0; border-top: 1px solid var(--rule-2); display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.threat-card header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.threat-card h3 { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.02em; }
+.threat-card p { font-size: var(--t-small); color: var(--soft); }
+.threat-example { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); border-left: 2px solid var(--amber); padding-left: var(--s3); }
+.checklist { display: flex; flex-direction: column; counter-reset: q; }
+.checklist-row { counter-increment: q; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+.checklist-row::before { content: counter(q, decimal-leading-zero); font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.checklist-question { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; font-size: var(--t-small); }
+.risk-result { display: flex; flex-direction: column; gap: var(--s3); }
+.risk-good { color: var(--acc); } .risk-warning { color: var(--amber); } .risk-critical { color: var(--alarm); }
+
+/* ---------- Steganography ---------- */
+.stego-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+.stego-images figure { display: flex; flex-direction: column; gap: var(--s2); }
+.stego-images img { width: 100%; height: auto; border: 1px solid var(--rule-2); background: repeating-conic-gradient(#111 0 25%, #0a0a0a 0 50%) 0 0 / 16px 16px; }
+.stego-images figcaption { font-family: var(--font-mono); font-size: var(--t-micro); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.pixelated { image-rendering: pixelated; }
+
+/* ---------- Key vault ---------- */
+.vault-list { display: flex; flex-direction: column; border-top: 1px solid var(--ink); }
+.vault-entry { padding: var(--s4) 0; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: var(--s3); }
+.vault-entry-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); flex-wrap: wrap; }
+.vault-entry-head h3 { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.02em; }
+.reveal-form { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4); background: var(--bg-raise); border-left: 2px solid var(--amber); }
+
+/* ---------- Compare charts ---------- */
+.chart-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s7); }
+.chart { width: 100%; }
+.chart-card .recharts-cartesian-axis-tick-value, .chart .recharts-text { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+.chart .recharts-cartesian-grid line { stroke: var(--rule); }
+.chart-tooltip { background: var(--bg); border: 1px solid var(--ink); padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; box-shadow: 4px 4px 0 var(--acc); }
+.chart-tooltip strong { font-family: var(--font-display); font-size: 1.4rem; letter-spacing: -0.03em; }
+.chart-tooltip span { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.compare-table td:first-child { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .stage { grid-template-columns: 1fr; gap: var(--s3); }
+  .stage-label { flex-direction: row; align-items: baseline; gap: var(--s3); position: static; }
+  .stage-n { font-size: 2.6rem; }
+  .instrument { gap: var(--s6); }
+  .instrument-text { font-size: 1.1rem; }
+  .caesar-visual, .playfair-visual { grid-template-columns: 1fr; justify-items: start; }
+  .alphabet-wheel { width: 100%; max-width: 300px; justify-self: center; }
+  .key-square-row { grid-template-columns: repeat(5, 48px); }
+  .key-cell { height: 48px; }
+  .chart-pair, .stego-images { grid-template-columns: 1fr; }
+  .threat-grid { columns: 1; }
+  .bit-grid { grid-template-columns: repeat(16, 1fr); }
+  .crack-facts { grid-template-columns: 1fr; gap: var(--s3); }
+}
+.threat-card h4 { font-family: var(--font-mono); font-size: var(--t-micro); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--acc); margin-top: var(--s2); }
+.threat-card .plain-list li { padding-top: 6px; padding-bottom: 6px; }

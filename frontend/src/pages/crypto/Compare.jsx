@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, useId } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Card from "../../components/Card.jsx";
 import ResultPanel from "../../components/ResultPanel.jsx";
 import ToolHeader from "../../components/ToolHeader.jsx";
@@ -34,31 +34,28 @@ function ChartTooltip({ active, payload, format }) {
   );
 }
 
-/** One series, horizontal bars: thin (≤ 20 px), 4 px rounded ends, hairline grid, hover tooltip. */
+/** Horizontal rule-bars: square ends, hairline grid, hover readout; secure tools in the accent, the rest in grey. */
 function HorizontalBars({ data, axis, format, label }) {
-  const gradient = `compare-bar-${useId().replace(/:/g, "")}`;
   return (
     <div className="chart" role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height={data.length * 28 + 40}>
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 20, bottom: 4, left: 0 }} barCategoryGap={4}>
-          <defs>
-            {/* Bars brighten towards their rounded end. */}
-            <linearGradient id={gradient} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="var(--viz-series-1)" stopOpacity={0.55} />
-              <stop offset="100%" stopColor="var(--viz-series-hi)" />
-            </linearGradient>
-          </defs>
-          <CartesianGrid horizontal={false} stroke="var(--viz-grid)" strokeDasharray="2 6" />
-          <XAxis type="number" {...axis} axisLine={false} tickLine={false} tickMargin={8}
-                 tick={{ fill: "var(--text-muted)", fontSize: 12 }} />
+          <CartesianGrid horizontal={false} stroke="var(--viz-grid)" />
+          <XAxis type="number" {...axis} axisLine={{ stroke: "var(--rule-2)" }} tickLine={false} tickMargin={8}
+                 tick={{ fill: "var(--muted)", fontSize: 11, fontFamily: "var(--font-mono)" }} />
           <YAxis type="category" dataKey="name" width={150} interval={0} axisLine={false} tickLine={false}
-                 tick={{ fill: "var(--text-soft)", fontSize: 12 }} />
-          <Tooltip cursor={{ fill: "rgba(255, 255, 255, 0.03)" }} content={<ChartTooltip format={format} />}
+                 tick={{ fill: "var(--soft)", fontSize: 11, fontFamily: "var(--font-mono)" }} />
+          <Tooltip cursor={{ fill: "rgba(242, 242, 236, 0.04)" }} content={<ChartTooltip format={format} />}
                    isAnimationActive={false} />
-          <Bar dataKey="value" fill={`url(#${gradient})`} radius={[0, 6, 6, 0]} maxBarSize={16}
-               isAnimationActive={false} />
+          <Bar dataKey="value" radius={0} maxBarSize={12} isAnimationActive={false}>
+            {data.map((d) => <Cell key={d.name} fill={d.secure ? "var(--acc)" : "var(--muted)"} />)}
+          </Bar>
         </BarChart>
       </ResponsiveContainer>
+      <p className="legend" aria-hidden="true">
+        <span><span className="swatch changed" /> Secure</span>
+        <span><span className="swatch" style={{ background: "var(--muted)", borderColor: "var(--muted)" }} /> Educational, broken or not encryption</span>
+      </p>
     </div>
   );
 }
@@ -66,7 +63,7 @@ function HorizontalBars({ data, axis, format, label }) {
 function SpeedChart({ rows }) {
   const data = rows
     .filter((r) => r.ms_per_kb !== null)
-    .map((r) => ({ name: r.name, value: r.ms_per_kb }))
+    .map((r) => ({ name: r.name, value: r.ms_per_kb, secure: r.security === "secure" }))
     .sort((a, b) => a.value - b.value);
   const values = data.map((d) => d.value);
   // Log scale: the fastest and slowest tools differ by over 10 000×, so a linear axis would hide most bars.
@@ -84,7 +81,7 @@ function SpeedChart({ rows }) {
 function KeySpaceChart({ rows }) {
   const data = rows
     .filter((r) => r.security_bits !== null)
-    .map((r) => ({ name: r.name, value: r.security_bits }))
+    .map((r) => ({ name: r.name, value: r.security_bits, secure: r.security === "secure" }))
     .sort((a, b) => b.value - a.value);
   return (
     <HorizontalBars data={data} format={formatBits} label="Key space per tool, in bits"

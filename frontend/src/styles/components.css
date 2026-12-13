@@ -55,7 +55,8 @@
   transition: background var(--d-fast), color var(--d-fast), border-color var(--d-fast), transform var(--d-med) var(--ease-out);
 }
 .btn:hover:not(:disabled) { background: var(--ink); color: var(--bg); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn:disabled { cursor: not-allowed; border-color: var(--rule-2); color: var(--muted); background: transparent; }
+.btn-primary:disabled { background: var(--bg-raise-2); border-color: var(--rule-2); color: var(--muted); }
 .btn-primary { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); font-weight: 700; }
 .btn-primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .btn-ghost { border-color: transparent; color: var(--soft); padding-inline: 10px; }
