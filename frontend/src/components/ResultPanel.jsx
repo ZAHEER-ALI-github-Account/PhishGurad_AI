@@ -2,15 +2,17 @@ import { AlertTriangle } from "lucide-react";
 import CopyButton from "./CopyButton.jsx";
 
 /**
- * Shows the result of an operation: the output text with a Copy button and
- * optional extra `actions` (e.g. "Send to decrypt"), a red error, or a
- * loading state. `hint` is a small line under the output.
+ * The instrument readout: the output text with a Copy button and optional
+ * extra `actions` (e.g. "Send to decrypt"), an error strip, or a shimmer
+ * skeleton while working. `hint` is a small line under the output.
  */
 export default function ResultPanel({ label = "Output", value, error, loading, hint, actions, testId = "output" }) {
   if (loading) {
     return (
-      <div className="result result-loading" aria-live="polite">
-        <span className="scan-pulse" aria-hidden="true" /> Working…
+      <div className="result result-loading" aria-live="polite" aria-busy="true">
+        <span className="result-label">Working…</span>
+        <span className="skeleton" style={{ width: "92%" }} />
+        <span className="skeleton" style={{ width: "64%" }} />
       </div>
     );
   }

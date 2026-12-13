@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import Card from "./Card.jsx";
 import { formatPhases } from "../sections.js";
 import { getLabs } from "../services/api.js";
 
-/** Grid of lab cards from /api/labs, optionally only the labs of one sidebar section. */
+/** Contents list of labs from /api/labs, optionally only the labs of one section. */
 export default function LabList({ section }) {
   const [labs, setLabs] = useState(null);
   const [error, setError] = useState(null);
@@ -19,34 +18,42 @@ export default function LabList({ section }) {
   }, []);
 
   if (error) return <p className="notice notice-error">Could not load the labs. {error}</p>;
-  if (!labs) return <p className="muted">Loading labs…</p>;
+  if (!labs) {
+    return (
+      <div className="lab-list" aria-busy="true">
+        <p className="sr-only">Loading labs…</p>
+        {[0, 1].map((i) => <span key={i} className="skeleton lab-skeleton" />)}
+      </div>
+    );
+  }
 
   const shown = section ? labs.filter((lab) => lab.section === section) : labs;
   if (shown.length === 0) {
-    return <p className="muted">This section brings together results from all the labs.</p>;
+    return <p className="muted lab-empty">This section brings together results from all the labs.</p>;
   }
 
   return (
-    <div className="grid">
-      {shown.map((lab) => (
-        <Card
-          key={lab.number}
-          className="lab-card"
-          title={lab.title}
-          badge={`Lab ${String(lab.number).padStart(2, "0")}`}
-        >
-          <p className="lab-feature">{lab.feature}</p>
-          <ul className="lab-objectives">
-            {lab.objectives.map((objective) => (
-              <li key={objective}>{objective}</li>
-            ))}
-          </ul>
+    <ol className="lab-list stagger">
+      {shown.map((lab, i) => (
+        <li key={lab.number} className="lab-card" style={{ "--i": i }}>
+          <span className="lab-no" aria-hidden="true">{String(lab.number).padStart(2, "0")}</span>
+          <div className="lab-body">
+            <h3>
+              <span className="sr-only">Lab {String(lab.number).padStart(2, "0")}: </span>
+              {lab.title}
+            </h3>
+            <p className="lab-feature">{lab.feature}</p>
+            <ul className="lab-objectives">
+              {lab.objectives.map((objective) => <li key={objective}>{objective}</li>)}
+            </ul>
+          </div>
           <div className="lab-meta">
+            <span className="badge">Lab {String(lab.number).padStart(2, "0")}</span>
             <span>{lab.section}</span>
             <span>{formatPhases(lab.phase)}</span>
           </div>
-        </Card>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

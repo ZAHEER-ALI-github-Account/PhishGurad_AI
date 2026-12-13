@@ -1,16 +1,11 @@
-import { CircleCheck, CircleX } from "lucide-react";
-
-/** Big green VALID / red INVALID badge for signature and HMAC checks. */
+/** VALID / INVALID (or MATCH / NO MATCH) as a full-width verdict slab with a colour wipe. */
 export default function VerdictBadge({ valid, validText = "VALID", invalidText = "INVALID", detail }) {
   if (valid === null || valid === undefined) return null;
-  const Icon = valid ? CircleCheck : CircleX;
+  const word = valid ? validText : invalidText;
   return (
     <div className={`verdict ${valid ? "valid" : "invalid"}`} role="status" aria-live="polite" data-testid="verdict">
-      <Icon size={34} aria-hidden="true" />
-      <div>
-        <strong>{valid ? validText : invalidText}</strong>
-        {detail && <p>{detail}</p>}
-      </div>
+      <strong className="verdict-word"><span className="reveal"><span>{word}<span aria-hidden="true">.</span></span></span></strong>
+      {detail && <p>{detail}</p>}
     </div>
   );
 }
