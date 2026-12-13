@@ -407,7 +407,7 @@ export default function ThreatScanner() {
           <div>
             <span className="eyebrow">Lab 10 · Coming in Phase 12</span>
             <h3>URL &amp; e-mail scanning</h3>
-            <p>The machine-learning phishing detector for URLs and e-mails (Lab 10) is built in Phase 12 of BUILD.md.</p>
+            <p>The machine-learning phishing detector for URLs and e-mails (Lab 10) is built in Phase 12 of docs/BUILD.md.</p>
           </div>
         </section>
       )}

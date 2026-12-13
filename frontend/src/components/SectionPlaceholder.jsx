@@ -24,7 +24,7 @@ export default function SectionPlaceholder({ path }) {
         <div className="forthcoming-copy">
           <span className="eyebrow">Coming soon</span>
           <h3>{label} is on the way</h3>
-          <p>This section is built in {formatPhases(phases)} of BUILD.md. Its labs are listed below; the tools that
+          <p>This section is built in {formatPhases(phases)} of docs/BUILD.md. Its labs are listed below; the tools that
             already exist are one jump away.</p>
           <Link to="/crypto" className="text-link">Meanwhile, open the Cryptography Center <ArrowRight size={14} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px" }} /></Link>
         </div>

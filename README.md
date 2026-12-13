@@ -5,7 +5,7 @@
 PhishGuard AI turns the 13 SMIU Information Security labs into working features of one web app,
 including a full Cryptography Center (encryption + decryption, step-by-step explanations and attacks).
 
-> Work in progress — the project is built phase by phase. See [BUILD.md](BUILD.md) for the plan and the
+> Work in progress — the project is built phase by phase. See [docs/BUILD.md](docs/BUILD.md) for the plan and the
 > progress tracker.
 
 ## Labs → features
@@ -86,5 +86,5 @@ backend/app/      FastAPI app: config, database, routes, labs catalog, crypto en
 backend/app/crypto/  pure-Python crypto engine (classical ciphers, analysis, modern crypto)
 frontend/src/     React app: components, pages, services/api.js, styles/theme.css
 tests/            pytest suites: crypto/, api/
-BUILD.md          phase-by-phase build plan, progress tracker and build log
+docs/BUILD.md     phase-by-phase build plan, progress tracker and build log
 ```
