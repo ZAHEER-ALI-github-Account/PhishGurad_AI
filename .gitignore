@@ -2,10 +2,13 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
 # Python
 venv/
 .venv/
+venv_*/
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -13,13 +16,24 @@ __pycache__/
 .coverage.*
 htmlcov/
 
-# Databases
+# Databases and personal data
 *.db
+*.sqlite
 *.sqlite3
+*.db-journal
+uploads/
 
 # Frontend
 node_modules/
-frontend/dist/
+dist/
+
+# Vercel
+.vercel/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
 
 # Generated reports
 reports/*.pdf
@@ -29,10 +43,3 @@ reports/*.pdf
 .idea/
 Thumbs.db
 .DS_Store
-
-# Old / broken virtualenvs
-venv_*/
-backend/venv_broken_old/
-
-# Design screenshots scratch
-concepts/_shots/tmp/
