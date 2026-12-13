@@ -1,4 +1,4 @@
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useState } from "react";
 
 const shortDay = (iso) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -7,7 +7,7 @@ const longDay = (iso) =>
     weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
   });
 
-/** Clean y-axis ticks (steps of 1, 2 or 5 × 10ⁿ, about four intervals): 0 / 50 / 100 / 150 / 200. */
+/** Clean scale ticks (steps of 1, 2 or 5 × 10ⁿ, about four intervals): 0 / 50 / 100 / 150 / 200. */
 function niceTicks(max) {
   if (max <= 4) return [0, 1, 2, 3, 4];
   const raw = max / 4;
@@ -17,56 +17,39 @@ function niceTicks(max) {
   return Array.from({ length: top / step + 1 }, (_, i) => i * step);
 }
 
-/** Crosshair readout: the number leads, the day follows. */
-function ChartTooltip({ active, payload }) {
-  if (!active || !payload?.length) return null;
-  const row = payload[0].payload;
-  return (
-    <div className="chart-tooltip">
-      <strong>{row.count} {row.count === 1 ? "action" : "actions"}</strong>
-      <span>{row.long}</span>
-    </div>
-  );
-}
-
 /**
- * Actions per day over the last 7 days — one series, so no legend (the card
- * title names it). Line 2 px, markers 8 px with a surface ring, 10 % area wash,
- * hairline grid, crosshair tooltip, and a table view with the same numbers.
+ * Actions per day over the last 7 days, set as typographic rule-bars on a shared scale.
+ * Hovering or focusing a day shows its readout (count first, then the full date);
+ * "View as table" gives the same numbers as a table.
  */
 export default function ActivityChart({ days }) {
   const data = days.map((day) => ({ ...day, label: shortDay(day.date), long: longDay(day.date) }));
   const ticks = niceTicks(Math.max(...data.map((day) => day.count)));
+  const top = ticks[ticks.length - 1];
+  const busiest = data.reduce((best, day) => (day.count > best.count ? day : best), data[0]);
+  const [active, setActive] = useState(null);
+  const shown = active ?? busiest;
+
   return (
     <>
-      <div className="chart" role="img" aria-label="Actions per day over the last 7 days">
-        <ResponsiveContainer width="100%" height={240}>
-          <AreaChart data={data} margin={{ top: 12, right: 16, bottom: 0, left: 0 }}>
-            <defs>
-              {/* Area wash fades from the series colour to transparent. */}
-              <linearGradient id="activity-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--viz-series-hi)" stopOpacity={0.32} />
-                <stop offset="100%" stopColor="var(--viz-series-1)" stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id="activity-line" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="var(--viz-series-1)" />
-                <stop offset="100%" stopColor="var(--viz-series-hi)" />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} stroke="var(--viz-grid)" strokeDasharray="2 6" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={10}
-                   tick={{ fill: "var(--text-muted)", fontSize: 12 }} />
-            <YAxis allowDecimals={false} width={36} tickLine={false} axisLine={false} ticks={ticks}
-                   domain={[0, ticks[ticks.length - 1]]} tick={{ fill: "var(--text-muted)", fontSize: 12 }} />
-            <Tooltip cursor={{ stroke: "var(--accent-line)", strokeWidth: 1, strokeDasharray: "3 3" }}
-                     content={<ChartTooltip />} isAnimationActive={false} />
-            <Area type="monotone" dataKey="count" stroke="url(#activity-line)" strokeWidth={2.5}
-                  fill="url(#activity-fill)" fillOpacity={1} isAnimationActive={false}
-                  dot={{ r: 3.5, fill: "var(--bg)", stroke: "var(--viz-series-hi)", strokeWidth: 2 }}
-                  activeDot={{ r: 6, fill: "var(--viz-series-hi)", stroke: "var(--bg)", strokeWidth: 3,
-                               className: "chart-active-dot" }} />
-          </AreaChart>
-        </ResponsiveContainer>
+      <p className="chart-readout" aria-live="polite">
+        <strong>{shown.count} {shown.count === 1 ? "action" : "actions"}</strong>
+        <span>{shown.long}{active ? "" : shown.count ? " · busiest day" : ""}</span>
+      </p>
+      <ol className="day-bars" aria-label="Actions per day over the last 7 days">
+        {data.map((day) => (
+          <li key={day.date} tabIndex={0} className={`${day.count === top && day.count ? "peak" : ""} ${active?.date === day.date ? "on" : ""}`}
+              onMouseEnter={() => setActive(day)} onMouseLeave={() => setActive(null)}
+              onFocus={() => setActive(day)} onBlur={() => setActive(null)}
+              aria-label={`${day.long}: ${day.count} ${day.count === 1 ? "action" : "actions"}`}>
+            <span className="day-label">{day.label}</span>
+            <span className="day-track"><span className={`day-bar ${day.count ? "" : "zero"}`} style={{ width: `${(100 * day.count) / top}%` }} /></span>
+            <span className="day-count num">{day.count}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="day-scale" aria-hidden="true">
+        {ticks.map((t) => <span key={t} style={{ left: `${(100 * t) / top}%` }}>{t}</span>)}
       </div>
       <details className="table-view">
         <summary>View as table</summary>

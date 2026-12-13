@@ -1,8 +1,8 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, RequireAuth } from "./auth/AuthContext.jsx";
-import Sidebar from "./components/Sidebar.jsx";
-import Topbar from "./components/Topbar.jsx";
+import Masthead from "./components/Masthead.jsx";
+import useInteractions from "./utils/useInteractions.js";
 import Overview from "./pages/Overview.jsx";
 import ThreatScanner from "./pages/ThreatScanner.jsx";
 import EmailUrl from "./pages/EmailUrl.jsx";
@@ -53,49 +53,63 @@ const CRYPTO_PAGES = {
   signatures: Signatures,
 };
 
+/** Every route, re-keyed by path so each page enters with the route transition and starts at the top. */
+function AppRoutes() {
+  const location = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname]);
+
+  return (
+    <div className="route" key={location.pathname}>
+      <Routes location={location}>
+        <Route path="/" element={<Overview />} />
+        <Route path="/scanner" element={<ThreatScanner />} />
+        <Route path="/email-url" element={<EmailUrl />} />
+        <Route path="/crypto" element={<CryptoHome />} />
+        {Object.entries(CRYPTO_PAGES).map(([path, Page]) => (
+          <Route key={path} path={`/crypto/${path}`} element={<Page />} />
+        ))}
+        <Route
+          path="/crypto/compare"
+          element={
+            <Suspense fallback={<div className="page"><span className="skeleton page-skeleton" /><p className="muted">Loading the comparison…</p></div>}>
+              <Compare />
+            </Suspense>
+          }
+        />
+        <Route path="/crypto/vault" element={<RequireAuth><KeyVault /></RequireAuth>} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/network" element={<NetworkSecurity />} />
+        <Route path="/digital" element={<DigitalSecurity />} />
+        <Route path="/digital/password" element={<Password />} />
+        <Route path="/digital/threats" element={<Threats />} />
+        <Route path="/digital/stego" element={<Stego />} />
+        <Route path="/risk" element={<RiskAssessment />} />
+        <Route path="/reports" element={<Reports />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </div>
+  );
+}
+
 export default function App() {
+  useInteractions();
   return (
     <BrowserRouter>
       <AuthProvider>
+        <a href="#main" className="skip-link">Skip to content</a>
         <div className="app">
-          <Sidebar />
-          <div className="main">
-            <Topbar />
-            <main className="content">
-              <Routes>
-                <Route path="/" element={<Overview />} />
-                <Route path="/scanner" element={<ThreatScanner />} />
-                <Route path="/email-url" element={<EmailUrl />} />
-                <Route path="/crypto" element={<CryptoHome />} />
-                {Object.entries(CRYPTO_PAGES).map(([path, Page]) => (
-                  <Route key={path} path={`/crypto/${path}`} element={<Page />} />
-                ))}
-                <Route
-                  path="/crypto/compare"
-                  element={
-                    <Suspense fallback={<p className="muted">Loading the comparison…</p>}>
-                      <Compare />
-                    </Suspense>
-                  }
-                />
-                <Route path="/crypto/vault" element={<RequireAuth><KeyVault /></RequireAuth>} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/network" element={<NetworkSecurity />} />
-                <Route path="/digital" element={<DigitalSecurity />} />
-                <Route path="/digital/password" element={<Password />} />
-                <Route path="/digital/threats" element={<Threats />} />
-                <Route path="/digital/stego" element={<Stego />} />
-                <Route path="/risk" element={<RiskAssessment />} />
-                <Route path="/reports" element={<Reports />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </main>
-            <footer className="app-footer">
-              <span>PhishGuard AI · Intelligent Cybersecurity Platform</span>
-              <span>SMIU · BS Artificial Intelligence · Information Security Lab</span>
-            </footer>
-          </div>
+          <Masthead />
+          <main className="content" id="main">
+            <AppRoutes />
+          </main>
+          <footer className="app-footer">
+            <span className="colophon-mark">PhishGuard<sup>AI</sup></span>
+            <span>PhishGuard AI · Intelligent Cybersecurity Platform</span>
+            <span>SMIU · BS Artificial Intelligence · Information Security Lab</span>
+          </footer>
         </div>
       </AuthProvider>
     </BrowserRouter>
