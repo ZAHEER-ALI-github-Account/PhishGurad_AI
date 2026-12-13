@@ -12,10 +12,11 @@ Secrets are never hard-coded: ``PG_SECRET_KEY`` (signs login tokens) and
 
 import base64
 import binascii
+import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 #: The ``backend/`` folder, so .env is found no matter where the app is started from.
@@ -33,6 +34,14 @@ MIN_SECRET_LENGTH = 32
 
 GENERATE_SECRET = 'python -c "import secrets; print(secrets.token_urlsafe(48))"'
 GENERATE_MASTER_KEY = 'python -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())"'
+
+
+def normalize_db_url(url: str) -> str:
+    """Use the psycopg 3 driver for Postgres URLs (Neon and Vercel give ``postgres://...``)."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
 
 
 def _split_csv(value: str) -> list[str]:
@@ -61,6 +70,14 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=10, ge=1, le=100)
     # The malware scanner alone accepts bigger files.
     scanner_max_upload_mb: int = Field(default=20, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def _database_url(self) -> "Settings":
+        """On Vercel the Neon integration sets DATABASE_URL; a real PG_DB_URL variable still wins."""
+        if "PG_DB_URL" not in os.environ and os.environ.get("DATABASE_URL"):
+            self.db_url = os.environ["DATABASE_URL"]
+        self.db_url = normalize_db_url(self.db_url)
+        return self
 
     @property
     def max_upload_bytes(self) -> int:

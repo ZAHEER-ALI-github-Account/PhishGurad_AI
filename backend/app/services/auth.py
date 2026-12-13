@@ -53,7 +53,7 @@ def utc_now() -> datetime:
 
 def _as_utc(moment: datetime) -> datetime:
     # SQLite returns stored datetimes without a timezone; they are always UTC.
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc) if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def normalize_username(username: str) -> str:

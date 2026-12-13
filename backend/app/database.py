@@ -16,7 +16,11 @@ from app.config import settings
 
 
 def _engine_options(url: str) -> dict:
-    """Extra engine options SQLite needs."""
+    """Extra engine options: SQLite threading, or a small, self-healing pool for Postgres."""
+    if url.startswith("postgresql"):
+        # Serverless instances sleep and wake; check each pooled connection before use
+        # and replace it after 5 minutes, so a connection closed by Neon is never handed out.
+        return {"pool_pre_ping": True, "pool_recycle": 300, "pool_size": 5, "max_overflow": 5}
     if not url.startswith("sqlite"):
         return {}
     # FastAPI may use a session from a different thread than the one that opened it.

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci && npm ci --prefix frontend",
+  "buildCommand": "npm run build --prefix frontend -- --mode vercel",
+  "outputDirectory": "frontend/dist",
+  "devCommand": "npm run dev --prefix frontend -- --mode vercel --port $PORT",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "includeFiles": "{backend/app/**,datasets/**}",
+      "excludeFiles": "{frontend/**,node_modules/**,tests/**,docs/**,scripts/**,backend/venv/**,backend/*.db,backend/.env}"
+    },
+    "api/blob/upload.js": {
+      "maxDuration": 10
+    }
+  },
+  "rewrites": [
+    { "source": "/api/((?!blob/).*)", "destination": "/api/index" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
+}

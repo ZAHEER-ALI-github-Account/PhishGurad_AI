@@ -5,7 +5,7 @@ import ModeToggle from "../components/ModeToggle.jsx";
 import PasswordInput from "../components/PasswordInput.jsx";
 import ResultPanel from "../components/ResultPanel.jsx";
 import ToolHeader from "../components/ToolHeader.jsx";
-import { MAX_UPLOAD_MB, stegoApi } from "../services/api.js";
+import { LARGE_FILES_NOTE, LARGE_FILES_VIA_STORAGE, MAX_UPLOAD_MB, stegoApi } from "../services/api.js";
 import { formatBytes, saveBlob } from "../utils/download.js";
 
 const BACK = { to: "/digital", label: "Digital Security" };
@@ -142,7 +142,7 @@ function HidePanel({ onTryReveal }) {
       <Stage n={1} label="Input">
         <form className="form" onSubmit={hide}>
           <label className="field">
-            <span className="field-label">PNG image (up to {MAX_UPLOAD_MB} MB and 10 megapixels — processed in memory only)</span>
+            <span className="field-label">PNG image (up to {MAX_UPLOAD_MB} MB and 10 megapixels — processed in memory{LARGE_FILES_VIA_STORAGE ? `; ${LARGE_FILES_NOTE}` : " only"})</span>
             <input type="file" accept="image/png" onChange={(e) => chooseFile(e.target.files[0] ?? null)}
                    aria-label="Cover image" />
           </label>

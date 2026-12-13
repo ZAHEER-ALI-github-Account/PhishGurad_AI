@@ -15,6 +15,13 @@ const SLOW_TIMEOUT_MS = 120000;
 export const MAX_UPLOAD_MB = 10;
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
+/**
+ * On Vercel, files over 4 MB pass through private Vercel Blob storage (see fileFields below).
+ * The upload notes in the tools say so; locally every file is sent straight to the API.
+ */
+export const LARGE_FILES_VIA_STORAGE = __BLOB_UPLOADS__;
+export const LARGE_FILES_NOTE = "files over 4 MB pass briefly through private temporary storage and are deleted right after processing";
+
 /** Largest file the malware scanner accepts (matches PG_SCANNER_MAX_UPLOAD_MB). */
 export const SCANNER_MAX_UPLOAD_MB = 20;
 
@@ -147,6 +154,31 @@ async function download(path, form, fallbackName) {
   return { blob, filename: fileNameFrom(response.headers.get("Content-Disposition")) ?? fallbackName };
 }
 
+/**
+ * Files up to this size are sent straight to the API. On Vercel (`__BLOB_UPLOADS__`,
+ * see vite.config.js) bigger files go to private Vercel Blob storage first, because
+ * Vercel Functions accept at most 4.5 MB per request; the API reads the blob into
+ * memory and deletes it at once (backend/app/security/uploads.py).
+ */
+const DIRECT_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+/** The form fields that carry a file: `{ file }`, or `{ blob_pathname, filename }` after a Blob upload. */
+async function fileFields(file) {
+  if (!__BLOB_UPLOADS__ || file.size <= DIRECT_UPLOAD_BYTES) return { file };
+  const { upload } = await import("@vercel/blob/client");
+  try {
+    const blob = await upload(`uploads/${crypto.randomUUID()}`, file, {
+      access: "private",
+      handleUploadUrl: "/api/blob/upload",
+      contentType: file.type || "application/octet-stream",
+      multipart: file.size > 8 * 1024 * 1024,
+    });
+    return { blob_pathname: blob.pathname, filename: file.name };
+  } catch {
+    throw new ApiError("Could not upload the file. Check your connection and try again.", 0);
+  }
+}
+
 /** Reject files over the upload limit before sending them. */
 function checkFileSize(file, maxMb = MAX_UPLOAD_MB) {
   if (file.size > maxMb * 1024 * 1024) {
@@ -186,10 +218,10 @@ export const cryptoApi = {
 
   // Hashing and HMAC
   hash: (text, algorithm) => post(`${C}/hash`, { text, algorithm }),
-  hashFile: (file, algorithm) => {
+  hashFile: async (file, algorithm) => {
     checkFileSize(file);
     return request(`${C}/hash/file`, {
-      method: "POST", form: formData({ file, algorithm }), timeoutMs: SLOW_TIMEOUT_MS,
+      method: "POST", form: formData({ ...(await fileFields(file)), algorithm }), timeoutMs: SLOW_TIMEOUT_MS,
     });
   },
   avalanche: (a, b) => post(`${C}/hash/avalanche`, { a, b }),
@@ -200,13 +232,13 @@ export const cryptoApi = {
   aesKey: () => post(`${C}/aes/key`),
   aesEncrypt: (body) => post(`${C}/aes/encrypt`, body, { timeoutMs: SLOW_TIMEOUT_MS }),
   aesDecrypt: (body) => post(`${C}/aes/decrypt`, body, { timeoutMs: SLOW_TIMEOUT_MS }),
-  aesEncryptFile: (file, password) => {
+  aesEncryptFile: async (file, password) => {
     checkFileSize(file);
-    return download(`${C}/aes/encrypt-file`, formData({ file, password }), `${file.name}.pgenc`);
+    return download(`${C}/aes/encrypt-file`, formData({ ...(await fileFields(file)), password }), `${file.name}.pgenc`);
   },
-  aesDecryptFile: (file, password) => {
+  aesDecryptFile: async (file, password) => {
     checkFileSize(file);
-    return download(`${C}/aes/decrypt-file`, formData({ file, password }), `decrypted-${file.name}`);
+    return download(`${C}/aes/decrypt-file`, formData({ ...(await fileFields(file)), password }), `decrypted-${file.name}`);
   },
   ecbDemo: (text, repeats) => post(`${C}/aes/ecb-demo`, { text, repeats }),
 
@@ -248,20 +280,24 @@ export const threatsApi = {
 // --- Steganography (Lab 12) ------------------------------------------------------
 
 export const stegoApi = {
-  capacity: (file) => {
+  capacity: async (file) => {
     checkFileSize(file);
-    return request("/api/stego/capacity", { method: "POST", form: formData({ file }), timeoutMs: SLOW_TIMEOUT_MS });
-  },
-  hide: (file, message, password) => {
-    checkFileSize(file);
-    return request("/api/stego/hide", {
-      method: "POST", form: formData({ file, message, password: password || undefined }), timeoutMs: SLOW_TIMEOUT_MS,
+    return request("/api/stego/capacity", {
+      method: "POST", form: formData(await fileFields(file)), timeoutMs: SLOW_TIMEOUT_MS,
     });
   },
-  reveal: (file, password) => {
+  hide: async (file, message, password) => {
+    checkFileSize(file);
+    return request("/api/stego/hide", {
+      method: "POST", form: formData({ ...(await fileFields(file)), message, password: password || undefined }),
+      timeoutMs: SLOW_TIMEOUT_MS,
+    });
+  },
+  reveal: async (file, password) => {
     checkFileSize(file);
     return request("/api/stego/reveal", {
-      method: "POST", form: formData({ file, password: password || undefined }), timeoutMs: SLOW_TIMEOUT_MS,
+      method: "POST", form: formData({ ...(await fileFields(file)), password: password || undefined }),
+      timeoutMs: SLOW_TIMEOUT_MS,
     });
   },
 };
@@ -270,9 +306,11 @@ export const stegoApi = {
 
 export const scannerApi = {
   /** POST /api/scanner/file → { verdict, summary, reasons[], checks[], sha256, md5, entropy, … } */
-  scanFile: (file) => {
+  scanFile: async (file) => {
     checkFileSize(file, SCANNER_MAX_UPLOAD_MB);
-    return request("/api/scanner/file", { method: "POST", form: formData({ file }), timeoutMs: SLOW_TIMEOUT_MS });
+    return request("/api/scanner/file", {
+      method: "POST", form: formData(await fileFields(file)), timeoutMs: SLOW_TIMEOUT_MS,
+    });
   },
 };
 

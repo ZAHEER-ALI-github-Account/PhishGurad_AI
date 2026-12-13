@@ -6,7 +6,7 @@ import ResultPanel from "../../components/ResultPanel.jsx";
 import SecurityNote from "../../components/SecurityNote.jsx";
 import ToolHeader from "../../components/ToolHeader.jsx";
 import VerdictBadge from "../../components/VerdictBadge.jsx";
-import { cryptoApi, MAX_UPLOAD_MB } from "../../services/api.js";
+import { cryptoApi, LARGE_FILES_NOTE, LARGE_FILES_VIA_STORAGE, MAX_UPLOAD_MB } from "../../services/api.js";
 import { formatBytes } from "../../utils/download.js";
 
 const ALGORITHMS = [
@@ -174,7 +174,7 @@ function FileHash() {
       <Stage n={1} label="Input">
         <form className="form" onSubmit={run}>
           <label className="field">
-            <span className="field-label">File (up to {MAX_UPLOAD_MB} MB — hashed in memory, never saved)</span>
+            <span className="field-label">File (up to {MAX_UPLOAD_MB} MB — hashed in memory, {LARGE_FILES_VIA_STORAGE ? LARGE_FILES_NOTE : "never saved"})</span>
             <input type="file" onChange={(e) => { setFile(e.target.files[0] ?? null); setResult(null); }}
                    aria-label="File to hash" />
           </label>

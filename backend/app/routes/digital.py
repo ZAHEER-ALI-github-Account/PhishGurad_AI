@@ -9,10 +9,9 @@ images are processed in memory only (10 MB / 10 megapixel limits).
 from pathlib import PurePath
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, Form, Query, Response
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.labs import lab02_threats, lab12_stego
 from app.schemas.digital import (
@@ -25,13 +24,13 @@ from app.schemas.digital import (
     Threat,
 )
 from app.security.deps import no_store
-from app.security.limits import read_upload
+from app.security.uploads import ToolFile, stream_bytes
 from app.services.activity import log_activity
 
 router = APIRouter(dependencies=[Depends(no_store)])
 
 DB = Annotated[Session, Depends(get_db)]
-PngFile = Annotated[UploadFile, File(description="A PNG image, up to 10 MB and 10 megapixels.")]
+PngFile = ToolFile  # a PNG image, up to 10 MB and 10 megapixels
 OptionalPassword = Annotated[str | None, Form(max_length=1024)]
 
 TAG_THREATS = "Threats & vulnerabilities (Lab 02)"
@@ -75,7 +74,7 @@ def _stego_name(filename: str | None) -> str:
 @router.post("/api/stego/capacity", response_model=StegoInfo, tags=[TAG_STEGO])
 def stego_capacity(file: PngFile) -> dict:
     """How many bytes a PNG can hide: width × height × 3 / 8 − 4."""
-    return lab12_stego.image_info(read_upload(file, settings.max_upload_bytes))
+    return lab12_stego.image_info(file.data)
 
 
 @router.post("/api/stego/hide", response_model=StegoHideResult, tags=[TAG_STEGO])
@@ -84,25 +83,27 @@ def stego_hide(
     file: PngFile,
     message: Annotated[str, Form(min_length=1, max_length=lab12_stego.MAX_MESSAGE_CHARS)],
     password: OptionalPassword = None,
-) -> dict:
+) -> Response:
     """Hide a message in the image's least significant bits; with a password it is encrypted first."""
-    result = lab12_stego.hide(read_upload(file, settings.max_upload_bytes), message, password or None)
+    result = lab12_stego.hide(file.data, message, password or None)
     log_activity(db, section="stego", action="stego", cipher="lsb", mode="hide-encrypted" if result["encrypted"] else "hide",
                  input_length=len(message), lab_number=12)
-    return {
-        "filename": _stego_name(file.filename),
-        "image_png_base64": lab12_stego.to_base64(result["png"]),
-        "diff_png_base64": lab12_stego.to_base64(result["diff_png"]),
-        "capacity_bytes": result["capacity_bytes"],
-        "payload_bytes": result["payload_bytes"],
-        "bits_changed": result["bits_changed"],
-        "encrypted": result["encrypted"],
-    }
+    # Two PNGs as base64 can pass 4.5 MB, so the JSON is streamed (see uploads.stream_bytes).
+    body = StegoHideResult(
+        filename=_stego_name(file.filename),
+        image_png_base64=lab12_stego.to_base64(result["png"]),
+        diff_png_base64=lab12_stego.to_base64(result["diff_png"]),
+        capacity_bytes=result["capacity_bytes"],
+        payload_bytes=result["payload_bytes"],
+        bits_changed=result["bits_changed"],
+        encrypted=result["encrypted"],
+    )
+    return stream_bytes(body.model_dump_json().encode("utf-8"), "application/json")
 
 
 @router.post("/api/stego/reveal", response_model=StegoRevealResult, tags=[TAG_STEGO])
 def stego_reveal(db: DB, file: PngFile, password: OptionalPassword = None) -> dict:
     """Read a hidden message. Images without one give "No hidden message found" (HTTP 400)."""
-    result = lab12_stego.reveal(read_upload(file, settings.max_upload_bytes), password or None)
+    result = lab12_stego.reveal(file.data, password or None)
     log_activity(db, section="stego", action="stego", cipher="lsb", mode="reveal", input_length=0, lab_number=12)
     return result

@@ -7,7 +7,7 @@ import PasswordInput from "../../components/PasswordInput.jsx";
 import ResultPanel from "../../components/ResultPanel.jsx";
 import SecurityNote from "../../components/SecurityNote.jsx";
 import ToolHeader from "../../components/ToolHeader.jsx";
-import { cryptoApi, MAX_TEXT, MAX_UPLOAD_MB } from "../../services/api.js";
+import { cryptoApi, LARGE_FILES_NOTE, LARGE_FILES_VIA_STORAGE, MAX_TEXT, MAX_UPLOAD_MB } from "../../services/api.js";
 import { formatBytes, saveBlob } from "../../utils/download.js";
 
 const TABS = [
@@ -202,7 +202,7 @@ function AesFile() {
       <Stage n={1} label="Input">
         <div className="form">
           <label className="field">
-            <span className="field-label">File (up to {MAX_UPLOAD_MB} MB — processed in memory, never saved on the server)</span>
+            <span className="field-label">File (up to {MAX_UPLOAD_MB} MB — processed in memory, {LARGE_FILES_VIA_STORAGE ? LARGE_FILES_NOTE : "never saved on the server"})</span>
             <input type="file" onChange={(e) => { setFile(e.target.files[0] ?? null); setStatus(null); setError(null); }}
                    aria-label="File" />
           </label>

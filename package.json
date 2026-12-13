@@ -1,0 +1,12 @@
+{
+  "name": "phishguard-ai",
+  "private": true,
+  "type": "module",
+  "description": "Root package for the Vercel deployment: the Node functions in api/blob/. The React app lives in frontend/.",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

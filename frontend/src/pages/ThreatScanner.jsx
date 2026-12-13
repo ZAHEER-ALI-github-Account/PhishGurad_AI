@@ -8,7 +8,7 @@ import CopyButton from "../components/CopyButton.jsx";
 import LabList from "../components/LabList.jsx";
 import ModeToggle from "../components/ModeToggle.jsx";
 import ResultPanel from "../components/ResultPanel.jsx";
-import { SCANNER_MAX_UPLOAD_MB, scannerApi } from "../services/api.js";
+import { LARGE_FILES_NOTE, LARGE_FILES_VIA_STORAGE, SCANNER_MAX_UPLOAD_MB, scannerApi } from "../services/api.js";
 import { formatBytes } from "../utils/download.js";
 
 const TABS = [
@@ -324,8 +324,13 @@ function FileScanPanel() {
           )}
           <div className="callout callout-ok" role="note">
             <ShieldCheck size={18} aria-hidden="true" />
-            <p>Files are scanned <strong>in memory only</strong> — never saved and never run. Only the file's SHA-256
-              and the verdict are recorded.</p>
+            {LARGE_FILES_VIA_STORAGE ? (
+              <p>Files are scanned <strong>in memory</strong> and never run; {LARGE_FILES_NOTE}. Only the file's
+                SHA-256 and the verdict are recorded.</p>
+            ) : (
+              <p>Files are scanned <strong>in memory only</strong> — never saved and never run. Only the file's SHA-256
+                and the verdict are recorded.</p>
+            )}
           </div>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={!file || loading}>

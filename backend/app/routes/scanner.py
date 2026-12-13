@@ -10,17 +10,16 @@ log gets the verdict alone. The URL and e-mail scanners join this router in Phas
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.database import get_db
 from app.labs import lab09_malware
 from app.models.scan import Scan
 from app.schemas.scanner import FileScanResult
 from app.security.deps import no_store
-from app.security.limits import read_upload
+from app.security.uploads import ScannerFile
 from app.services.activity import log_activity
 
 logger = logging.getLogger(__name__)
@@ -46,11 +45,11 @@ def _record(db: Session, sha256: str, verdict: str) -> None:
 @router.post("/file", response_model=FileScanResult, tags=[TAG_FILE])
 def scan_file(
     db: DB,
-    file: Annotated[UploadFile, File(description="Any file up to 20 MB. It is scanned in memory, never run or saved.")],
+    file: ScannerFile,
 ) -> dict:
     """Scan a file: hashes, known-bad hash list, EICAR signature, risky / double extension,
     right-to-left override trick, disguised program and entropy → Clean / Suspicious / Malicious."""
-    data = read_upload(file, settings.scanner_max_upload_bytes)
+    data = file.data
     result = lab09_malware.scan(data, file.filename)
     _record(db, result["sha256"], result["verdict"])
     return result

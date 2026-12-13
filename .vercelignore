@@ -1,0 +1,15 @@
+# Never upload local secrets, data or build caches with `vercel deploy` / `vercel dev`.
+backend/venv/
+backend/venv_*/
+backend/.env
+backend/*.db
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+!.env.example
+**/node_modules/
+frontend/dist/
+**/__pycache__/
+.pytest_cache/

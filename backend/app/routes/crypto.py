@@ -20,11 +20,10 @@ from urllib.parse import quote
 from cryptography.hazmat.primitives.asymmetric import rsa as asym_rsa
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Response, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Path, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.crypto.analysis import frequency
 from app.crypto.classical import caesar, playfair
 from app.crypto.modern import aes, encoding, hashing, hybrid, rsa, signatures
@@ -80,7 +79,7 @@ from app.schemas.crypto import (
     secret,
 )
 from app.security.deps import CurrentUser, no_store
-from app.security.limits import read_upload
+from app.security.uploads import ToolFile, stream_bytes
 from app.security.vault import VaultUnavailable, decrypt_private_key, encrypt_private_key
 from app.services.activity import log_activity
 from app.services.auth import LOCKED_ERROR, AccountLocked, LoginFailed, authenticate
@@ -126,11 +125,8 @@ def _download(data: bytes, filename: str) -> Response:
     """Return bytes as a file download with a safe Content-Disposition header."""
     ascii_name = filename.encode("ascii", "replace").decode("ascii").replace("?", "_")
     disposition = f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
-    return Response(
-        content=data,
-        media_type="application/octet-stream",
-        headers={"Content-Disposition": disposition, "Cache-Control": "no-store"},
-    )
+    return stream_bytes(data, "application/octet-stream",
+                        {"Content-Disposition": disposition, "Cache-Control": "no-store"})
 
 
 # --- Overview ----------------------------------------------------------------
@@ -267,11 +263,11 @@ def hash_text(body: HashRequest, db: DB) -> dict:
 @router.post("/hash/file", response_model=HashResponse, tags=[TAG_HASHING])
 def hash_file(
     db: DB,
-    file: Annotated[UploadFile, File(description="Up to 10 MB.")],
+    file: ToolFile,
     algorithm: Annotated[str, Form(max_length=20)] = "sha256",
 ) -> dict:
     """Hash an uploaded file (in memory; never saved)."""
-    data = read_upload(file, settings.max_upload_bytes)
+    data = file.data
     result = hashing.hash_bytes(data, algorithm)
     _log(db, "hash", result["algorithm"], "hash-file", len(data), 9)
     return {**result, "filename": _safe_filename(file.filename)}
@@ -333,11 +329,11 @@ def aes_decrypt(body: AesDecryptRequest, db: DB) -> dict:
 @router.post("/aes/encrypt-file", response_class=Response, responses=FILE_RESPONSE, tags=[TAG_AES])
 def aes_encrypt_file(
     db: DB,
-    file: Annotated[UploadFile, File(description="Up to 10 MB.")],
+    file: ToolFile,
     password: UploadPassword,
 ) -> Response:
     """Encrypt a file with a password. Downloads ``<name>.pgenc``; nothing is saved on the server."""
-    data = read_upload(file, settings.max_upload_bytes)
+    data = file.data
     encrypted = aes.encrypt_file(data, password)
     _log(db, "aes", "aes-256-gcm", "encrypt-file", len(data), 4)
     return _download(encrypted, _safe_filename(file.filename) + ".pgenc")
@@ -346,11 +342,11 @@ def aes_encrypt_file(
 @router.post("/aes/decrypt-file", response_class=Response, responses=FILE_RESPONSE, tags=[TAG_AES])
 def aes_decrypt_file(
     db: DB,
-    file: Annotated[UploadFile, File(description="A .pgenc file, up to 10 MB.")],
+    file: ToolFile,
     password: UploadPassword,
 ) -> Response:
     """Decrypt a ``.pgenc`` file. Downloads it under its original name."""
-    data = read_upload(file, settings.max_upload_bytes)
+    data = file.data
     decrypted = aes.decrypt_file(data, password)
     _log(db, "aes", "aes-256-gcm", "decrypt-file", len(data), 4)
     name = _safe_filename(file.filename)

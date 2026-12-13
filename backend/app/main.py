@@ -6,11 +6,14 @@ Run from the ``backend`` folder:
 Interactive API docs: http://127.0.0.1:8000/docs
 """
 
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import models  # noqa: F401  (registers every table on Base.metadata)
 from app.config import APP_NAME, APP_VERSION, check_settings, settings
@@ -27,13 +30,36 @@ ROUTE_UPLOAD_LIMITS = {"/api/scanner/file": settings.scanner_max_upload_bytes}
 keep_uploads_in_memory(max(settings.max_upload_bytes, *ROUTE_UPLOAD_LIMITS.values()))
 
 
+_ready = False
+_ready_lock = threading.Lock()
+
+
+def prepare(force: bool = False) -> None:
+    """Refuse to run with unsafe secrets, then create any missing database tables.
+
+    Runs once per process, or every time with ``force`` (each real server startup)."""
+    global _ready
+    if _ready and not force:
+        return
+    with _ready_lock:
+        if _ready and not force:
+            return
+        problems = check_settings(settings)
+        if problems:
+            raise RuntimeError("PhishGuard AI cannot start:\n- " + "\n- ".join(problems))
+        try:
+            Base.metadata.create_all(bind=engine)
+        except SQLAlchemyError:
+            # Two serverless instances starting together may both try to create a table;
+            # the loser fails here, but the tables exist. A real problem shows up on the next query.
+            pass
+        _ready = True
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Refuse to start with unsafe secrets, then create any missing database tables."""
-    problems = check_settings(settings)
-    if problems:
-        raise RuntimeError("PhishGuard AI cannot start:\n- " + "\n- ".join(problems))
-    Base.metadata.create_all(bind=engine)
+    """Local servers (uvicorn) prepare at startup."""
+    prepare(force=True)
     yield
 
 
@@ -45,6 +71,24 @@ app = FastAPI(
 )
 
 register_error_handlers(app)
+
+
+class PrepareOnFirstRequest:
+    """Vercel Functions may skip the startup hook, so prepare on the first request instead.
+
+    Plain ASGI (not @app.middleware) so the request body stream is passed through untouched."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and not _ready:
+            prepare()
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(PrepareOnFirstRequest)
+
 
 # Middleware added last runs first: CORS wraps the size limit, so even a 413 has CORS headers.
 app.add_middleware(
