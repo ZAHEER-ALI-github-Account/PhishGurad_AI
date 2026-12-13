@@ -140,7 +140,7 @@ export default function Compare() {
           </div>
 
           <Card title="All tools" className="chart-card">
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="All tools, scrollable table">
               <table className="data-table compare-table">
                 <thead>
                   <tr>

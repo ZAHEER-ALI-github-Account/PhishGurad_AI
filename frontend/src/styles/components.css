@@ -285,7 +285,7 @@ input[type="file"]::file-selector-button {
 .lab-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
 .lab-card { display: grid; grid-template-columns: 120px minmax(0, 1fr) 220px; gap: var(--s5); padding: var(--s5) 0; border-bottom: 1px solid var(--rule); transition: background var(--d-fast); }
 .lab-card:hover .lab-no { color: var(--acc); }
-.lab-no { font-family: var(--font-display); font-weight: 600; font-size: 4.5rem; line-height: 0.8; letter-spacing: -0.06em; color: var(--rule-2); transition: color var(--d-med); }
+.lab-no { font-family: var(--font-display); font-weight: 600; font-size: 4.5rem; line-height: 0.8; letter-spacing: -0.06em; color: var(--dim); transition: color var(--d-med); }
 .lab-body h3 { font-size: var(--t-h4); letter-spacing: -0.02em; }
 .lab-feature { color: var(--soft); margin-top: var(--s2); }
 .lab-objectives { margin-top: var(--s3); display: flex; flex-direction: column; gap: 4px; }
@@ -312,7 +312,7 @@ input[type="file"]::file-selector-button {
 
 /* ---------- forthcoming (designed empty state) ---------- */
 .forthcoming { grid-template-columns: auto minmax(0, 1fr); }
-.forthcoming-word { font-family: var(--font-display); font-weight: 700; font-size: clamp(5rem, 14vw, 12rem); line-height: 0.78; letter-spacing: -0.065em; color: var(--rule-2); }
+.forthcoming-word { font-family: var(--font-display); font-weight: 700; font-size: clamp(5rem, 14vw, 12rem); line-height: 0.78; letter-spacing: -0.065em; color: var(--dim); }
 .forthcoming > div { display: flex; flex-direction: column; gap: var(--s2); max-width: 52ch; }
 .forthcoming .eyebrow { color: var(--amber); }
 .acc { color: var(--acc); }

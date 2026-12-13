@@ -21,6 +21,7 @@
   --muted: #8f8f87;           /* tertiary text, labels */
   --rule: #262624;            /* hairlines */
   --rule-2: #46463f;          /* stronger rules, empty marks */
+  --dim: #62625a;         /* large display numerals, decorative marks: 3.4:1 on black (AA large text) */
   --acc: #d4ff1e;             /* the one electric accent — also "secure / pass / good" */
   --acc-ink: #0b0d00;         /* text on accent */
   --acc-dim: rgba(212, 255, 30, 0.12);

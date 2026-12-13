@@ -4,7 +4,7 @@
 .instrument { display: flex; flex-direction: column; gap: var(--s7); }
 .stage { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s6); border-top: 1px solid var(--ink); padding-top: var(--s4); }
 .stage-label { display: flex; flex-direction: column; gap: var(--s2); font-family: var(--font-mono); font-size: var(--t-micro); font-weight: 500; letter-spacing: var(--track-kicker); text-transform: uppercase; color: var(--soft); align-self: start; position: sticky; top: 130px; line-height: 1.6; }
-.stage-n { font-family: var(--font-display); font-weight: 600; font-size: 5rem; line-height: 0.8; letter-spacing: -0.06em; color: var(--rule-2); text-transform: none; transition: color var(--d-med); }
+.stage-n { font-family: var(--font-display); font-weight: 600; font-size: 5rem; line-height: 0.8; letter-spacing: -0.06em; color: var(--dim); text-transform: none; transition: color var(--d-med); }
 .stage:focus-within .stage-n, .stage:hover .stage-n { color: var(--acc); }
 .stage-body { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
 .instrument-text { font-size: 1.35rem; line-height: 1.45; min-height: 7.5em; padding: var(--s4); letter-spacing: 0.01em; }
@@ -304,3 +304,20 @@
 .fp-art { display: grid; grid-template-columns: repeat(8, 9px); gap: 2px; flex: none; }
 .fp-art span { width: 9px; height: 9px; background: color-mix(in srgb, var(--acc) calc(var(--v) * 100%), var(--bg-raise-2)); }
 .vault-empty { display: flex; flex-direction: column; gap: var(--s3); }
+.chart-pair { margin-bottom: var(--s7); }
+.compare-table { min-width: 860px; }
+.compare-table .tag { white-space: nowrap; }
+.compare-table th:first-child, .compare-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); min-width: 150px; }
+@media (max-width: 700px) {
+  .compare-table { min-width: 0; }
+  .compare-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .compare-table tr { display: grid; grid-template-columns: max-content max-content max-content minmax(0, 1fr); gap: var(--s2) var(--s4); align-items: baseline; padding: var(--s4) 0; border-bottom: 1px solid var(--rule); }
+  .compare-table td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
+  .compare-table td:first-child { position: static; min-width: 0; grid-column: 1 / 4; grid-row: 1; contain: inline-size; }
+  .compare-table td:nth-child(4) { grid-column: 4; grid-row: 1; justify-self: end; }
+  .compare-table td:nth-child(5) { grid-column: 1 / -1; grid-row: 2; color: var(--soft); contain: inline-size; }
+  .compare-table td:nth-child(2), .compare-table td:nth-child(3), .compare-table td:nth-child(6) { grid-row: 3; color: var(--muted); font-size: var(--t-micro); }
+  .compare-table td:nth-child(3)::before { content: "Lab "; }
+  .compare-table td:nth-child(6)::after { content: " bits"; }
+  .compare-table td:nth-child(7) { grid-column: 4; grid-row: 3; justify-self: end; font-size: var(--t-micro); white-space: nowrap; }
+}

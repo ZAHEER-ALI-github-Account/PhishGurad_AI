@@ -35,7 +35,7 @@ kbd { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; bo
 .section-strip { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter); display: flex; justify-content: space-between; gap: var(--s3); overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--rule); }
 .section-strip::-webkit-scrollbar { display: none; }
 .strip-link { position: relative; display: inline-flex; gap: 7px; align-items: baseline; padding: 11px 0 12px; white-space: nowrap; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); transition: color var(--d-fast); }
-.strip-no { color: var(--rule-2); transition: color var(--d-fast); }
+.strip-no { color: var(--muted); transition: color var(--d-fast); }
 .strip-link:hover { color: var(--ink); }
 .strip-link.active { color: var(--ink); }
 .strip-link.active .strip-no { color: var(--acc); }
@@ -80,7 +80,7 @@ kbd { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; bo
 
 /* ---------- footer colophon ---------- */
 .app-footer { max-width: var(--maxw); width: 100%; margin: 0 auto; padding: var(--s6) var(--gutter) var(--s5); display: grid; grid-template-columns: 1fr auto auto; gap: var(--s5); align-items: end; border-top: 1px solid var(--rule); font-family: var(--font-mono); font-size: var(--t-micro); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.colophon-mark { font-family: var(--font-display); font-size: clamp(2.5rem, 7vw, 5.5rem); font-weight: 600; letter-spacing: -0.05em; text-transform: none; color: var(--rule-2); line-height: 0.8; }
+.colophon-mark { font-family: var(--font-display); font-size: clamp(2.5rem, 7vw, 5.5rem); font-weight: 600; letter-spacing: -0.05em; text-transform: none; color: var(--dim); line-height: 0.8; }
 
 /* ---------- route transition: each page wipes up into place ---------- */
 .route { animation: route-in 650ms var(--ease-out); }
