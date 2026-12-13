@@ -119,8 +119,11 @@ def test_blob_errors_become_503(client, monkeypatch):
 
 
 def test_a_file_is_required(client):
-    response = client.post("/api/scanner/file", data={"filename": "x.txt"})
-    assert response.status_code == 422
+    for url in ("/api/scanner/file", "/api/crypto/hash/file", "/api/stego/capacity"):
+        response = client.post(url, data={"filename": "x.txt"})
+        assert response.status_code == 422
+        # Unchanged from before the Vercel conversion (REDESIGN_CONTRACT: error messages are frozen).
+        assert response.json() == {"detail": [{"loc": ["body", "file"], "msg": "Field required", "type": "missing"}]}
 
 
 # --- Streamed responses (no 4.5 MB response limit on Vercel) ------------------------

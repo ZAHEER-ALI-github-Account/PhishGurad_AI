@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, File, Form, HTTPException, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import StreamingResponse
 
 from app.config import settings
@@ -91,7 +92,8 @@ def file_input(max_bytes: Callable[[], int], description: str) -> Callable[..., 
             return ReceivedFile(read_upload(file, limit), file.filename)
         if blob_pathname:
             return ReceivedFile(read_blob(blob_pathname, limit), filename)
-        raise HTTPException(status_code=422, detail="Choose a file to upload.")
+        # Exactly the error FastAPI gave before when the required `file` field was missing.
+        raise RequestValidationError([{"type": "missing", "loc": ("body", "file"), "msg": "Field required", "input": None}])
 
     return dependency
 
