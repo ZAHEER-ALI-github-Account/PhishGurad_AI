@@ -165,9 +165,9 @@ const DIRECT_UPLOAD_BYTES = 4 * 1024 * 1024;
 /** The form fields that carry a file: `{ file }`, or `{ blob_pathname, filename }` after a Blob upload. */
 async function fileFields(file) {
   if (!__BLOB_UPLOADS__ || file.size <= DIRECT_UPLOAD_BYTES) return { file };
-  const { upload } = await import("@vercel/blob/client");
+  const { uploadPresigned } = await import("@vercel/blob/client");
   try {
-    const blob = await upload(`uploads/${crypto.randomUUID()}`, file, {
+    const blob = await uploadPresigned(`uploads/${crypto.randomUUID()}`, file, {
       access: "private",
       handleUploadUrl: "/api/blob/upload",
       contentType: file.type || "application/octet-stream",

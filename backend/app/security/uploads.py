@@ -14,15 +14,19 @@ Security:
   looked up in this project's own store (the SDK resolves the store from its
   credentials) — a client can never make the server fetch an arbitrary URL.
 - The size is checked with ``head`` before downloading, and again after.
+- No long-lived Blob token: on Vercel the SDK uses the project's short-lived OIDC
+  token, which arrives with each request (``x-vercel-oidc-token``); it is handed
+  to the SDK for these Blob calls only.
 """
 
 import logging
 import re
 from collections.abc import Callable, Iterator
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, File, Form, HTTPException, UploadFile
+from fastapi import Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import StreamingResponse
 
@@ -53,10 +57,26 @@ def _blob_sdk():
     return blob
 
 
-def read_blob(pathname: str, max_bytes: int) -> bytes:
+def _oidc_context(oidc_token: str | None):
+    """Give the Blob SDK this request's OIDC token (it reads it from the Vercel headers context)."""
+    if not oidc_token:
+        return nullcontext()  # local runs: the SDK falls back to VERCEL_OIDC_TOKEN from .env.local
+    try:
+        from vercel.headers import HeadersContext  # type: ignore[import-not-found]
+    except ImportError:  # pragma: no cover - installed with vercel-blob
+        return nullcontext()
+    return HeadersContext({"x-vercel-oidc-token": oidc_token}).use()
+
+
+def read_blob(pathname: str, max_bytes: int, oidc_token: str | None = None) -> bytes:
     """Read a privately stored upload into memory, then delete it. Raises 400 / 413 / 503."""
     if not BLOB_PATHNAME.fullmatch(pathname):
         raise HTTPException(status_code=400, detail="Invalid upload reference.")
+    with _oidc_context(oidc_token):
+        return _read_and_delete(pathname, max_bytes)
+
+
+def _read_and_delete(pathname: str, max_bytes: int) -> bytes:
     blob = _blob_sdk()
     try:
         try:
@@ -83,6 +103,7 @@ def file_input(max_bytes: Callable[[], int], description: str) -> Callable[..., 
     """A FastAPI dependency that returns the uploaded file, sent directly or via Blob."""
 
     def dependency(
+        request: Request,
         file: Annotated[UploadFile | None, File(description=description)] = None,
         blob_pathname: Annotated[str | None, Form(max_length=140)] = None,
         filename: Annotated[str | None, Form(max_length=255)] = None,
@@ -91,7 +112,7 @@ def file_input(max_bytes: Callable[[], int], description: str) -> Callable[..., 
         if file is not None:
             return ReceivedFile(read_upload(file, limit), file.filename)
         if blob_pathname:
-            return ReceivedFile(read_blob(blob_pathname, limit), filename)
+            return ReceivedFile(read_blob(blob_pathname, limit, request.headers.get("x-vercel-oidc-token")), filename)
         # Exactly the error FastAPI gave before when the required `file` field was missing.
         raise RequestValidationError([{"type": "missing", "loc": ("body", "file"), "msg": "Field required", "input": None}])
 

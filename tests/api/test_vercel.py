@@ -17,7 +17,7 @@ from app.security import uploads
 
 MB = 1024 * 1024
 DEMO_SAMPLE = b"PhishGuard AI harmless known-bad sample for the Lab 09 hash check\n"
-PATHNAME = "uploads/0b6f1f2e-4a1c-4c55-9a4e-2f6d1b7c9e10-Xy12Ab34Cd56Ef78Gh90I"
+PATHNAME = "uploads/0b6f1f2e-4a1c-4c55-9a4e-2f6d1b7c9e10"
 
 
 class FakeBlobStore:
@@ -68,6 +68,27 @@ def test_scanner_reads_a_private_blob_and_deletes_it(client, store):
     assert response.json()["verdict"] == "Malicious"
     assert store.accessed == ["private"]
     assert PATHNAME not in store.files          # deleted straight after reading
+
+
+def test_the_request_oidc_token_is_passed_to_the_blob_sdk(client, monkeypatch):
+    from vercel.headers import get_headers
+
+    seen = []
+    fake = FakeBlobStore()
+    fake.files[PATHNAME] = DEMO_SAMPLE
+    original_get = fake.get_blob
+
+    def get_blob(pathname, *, access):
+        seen.append(dict(get_headers() or {}))
+        return original_get(pathname, access=access)
+
+    fake.get_blob = get_blob
+    monkeypatch.setattr(uploads, "_blob_sdk", lambda: fake)
+    response = client.post("/api/scanner/file", data={"blob_pathname": PATHNAME},
+                           headers={"x-vercel-oidc-token": "oidc-abc", "cookie": "secret=1"})
+    assert response.status_code == 200
+    assert seen == [{"x-vercel-oidc-token": "oidc-abc"}]     # only the OIDC header, nothing else
+    assert get_headers() is None                              # and only for the Blob calls
 
 
 def test_blob_upload_keeps_the_original_filename(client, store):
